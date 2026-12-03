@@ -1,0 +1,82 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Column widths in my regex were wrong; fixing the test.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Tasks 9, 10 and 11 are done and marked `[x]` in `tasks.md`. `npm test` passes: 210 tests, 0 failures.
+
+**What I added**
+- **`lib/config.js`**: `loadConfig(cwd, { home, env })` as in `design.md`. Defaults match the design. A `warnings` array appears only when a config file is bad.
+- **`lib/disk-cache.js`**: `createDiskCache` stores only `found` and `missing` results and expires them after the TTL. Flush merges what other processes wrote and ignores corrupt files. I added a `withDiskCache(registry, cache)` wrapper that `bin/banshee.js` uses.
+- **`lib/hook.js`**: `runHook` and a `redactAction` helper, including the `.banshee.json` write guard.
+- **`bin/banshee.js`**: executable, with `check`, `scan`, `text`, `hook`, `watch`, `mcp`, `--json`, `--help` and `BANSHEE_REGISTRY_FIXTURE`. `startMcp` and `startWatch` are called unchanged.
+- **Tests**: `test/hook.test.js` (36 tests, including end-to-end spawns of the hook against the real Kiro CLI 3.8 fixtures), `test/config.test.js`, `test/disk-cache.test.js` and `test/cli.test.js`. The last two are extras beyond what you asked for.
+
+**Choices where the design was silent or I went beyond it**
+- **`.banshee.json` `watchUrl`:** a project file's `watchUrl` is ignored. Only the user-level config or `BANSHEE_WATCH_URL` can set it, so a cloned repo cannot redirect events.
+- **Guard coverage:** the write guard also covers `~/.config/banshee/config.json`, and the path match is case-insensitive.
+- **Warn mode:** the header line reads "WOULD HAVE BLOCKED … (mode is warn, so it was allowed)", because "Nothing was installed" would be false there.
+- **UNKNOWN verdicts:** they are listed in the block message only under `failClosed`.
+- **Fragment edits:** a fragment edit to `package.json` or `pyproject.toml` only counts lines that look like dependencies. Adding a script, `name` or `requires-python` therefore doesn't trigger a false block.
+- **Redaction:** it also masks `--token=…` flags, `_authToken=…`, and `token@host` URL credentials.
+- **Disk cache:** it ignores a cache file owned by another user, since the default location is in a shared temp directory.
+
+**Core and gaps I found (not edited)**
+- `core/messages.js` does not implement the `design.md` wording rule for `nearest` suggestions: it writes `Use instead: <name>` for every suggestion. The design says a `nearest` suggestion should read `Closest real package by name (verify it fits): <name>`. My tests don't assert that wording, so they won't break when the core is fixed.
+- The guard only covers write tools. A shell command such as `echo '{"allow":[...]}' > .banshee.json` is not caught, which matches the design. The user-level config is the protection against that.
+
+`web/audio.js` shows as modified in git, but I did not touch it.

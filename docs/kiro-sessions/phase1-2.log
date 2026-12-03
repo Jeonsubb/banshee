@@ -1,0 +1,187 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Read File
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Task 1 passes. Mark it and build the popular datasets (task 2).
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Tasks 1 to 8 are done and marked `[x]` in `tasks.md`. The last `npm test` run shows 144 tests, 144 pass, 0 fail, in about 0.7 s.
+
+**What I built**
+- **Names (task 1):** `core/names.js` has the name helpers and the distance function.
+- **Popularity data (task 2):** `scripts/build-popular.mjs` generates `core/popular/npm.js` (17,338 names) and `pypi.js` (15,000 names). `core/popular/index.js` exposes `getPopular`.
+- **Command parsing (task 3):** `core/parse-command.js` covers all the command forms in design.md, including chains, `bash -c`, wrappers, `-r` requirements files and private-index flags.
+- **Manifests and text (task 4):** `core/parse-manifest.js` parses `package.json`, `requirements*.txt` and `pyproject.toml`, and finds install commands in free text.
+- **Known slopsquats (task 5):** `core/known.js` holds the three documented entries. `core/known-census.js` exports an empty `CENSUS_KNOWN`.
+- **Registry (task 6):** `core/registry.js` has the real npm/PyPI client and the fixture client, plus `test/fixtures/registry.json`. Failed lookups are not cached.
+- **Judge and messages (task 7):** `core/judge.js` and `core/messages.js` follow the design rules. The block message matches the format in design.md.
+- **Public API (task 8):** `core/index.js` re-exports everything and adds `inspectCommand`, `inspectText` and `inspectManifest`.
+
+I wrote a test file for each module, with fast-check property tests where design.md asks for them. I also added tests for the popularity data, known list, registry, messages and public API. One of them checks that `core/` has no `node:` imports, `process` or `Buffer`.
+
+**Deviations from design.md**
+- **`package.json` test script:** I changed `node --test test/` to `node --test`. On Node 26 the old form fails with "Cannot find module test". The plain form works on Node 18 and later.
+- **`http` skip rule:** design.md says to skip specs that start with `http`. That would skip real packages like `httpx` and `http-server`, so I skip `http:` and `https:` instead.
+- **`-p`, `--package` and `--from`:** When these name the package, the first positional is treated as the command to run, not as a package. Otherwise `npx -p typescript tsc` would check the unrelated npm package `tsc`.
+- **Extra flags and verbs:**
+  - Per-manager value flags: `--filter`, `-C` and similar for pnpm/yarn/bun, and `-G` for poetry.
+  - `--with` is treated as a package spec for `uvx` and `uv tool install`.
+  - `yarn global add` is recognised.
+  - `jsr:` values are skipped.
+- **npm popularity list:** I lowercased it so legacy names like `JSONStream` match what `normalizeName` produces.
+
+Other sessions were writing `web/`, `mcp/`, `server/`, `census/` and others in the same workspace while I worked. I didn't touch them. Their `mcp` and `watch` tests wait for `core/index.js`, so `npm test` hung until task 8 landed. They pass now.

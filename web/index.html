@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="vclock.js"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Banshee Watch: it wails before your AI agent installs a package that does not exist</title>
+  <meta name="description" content="Banshee is a Kiro hook, MCP server and Kiro Power that blocks AI coding agents from installing hallucinated (slopsquatted) npm and PyPI packages. Judge any install command live in your browser." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23e8e2cc' d='M16 2C9 2 5 7.5 5 14v15l3-2.5 3 3 2.5-3 2.5 3 2.5-3 2.5 3 3-3 3 2.5V14C27 7.5 23 2 16 2z'/%3E%3Ccircle cx='12' cy='14' r='2' fill='%23111'/%3E%3Ccircle cx='20' cy='14' r='2' fill='%23111'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="fog" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="flash" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#hero" aria-label="Banshee home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2C9 2 5 7.5 5 14v15l3-2.5 3 3 2.5-3 2.5 3 2.5-3 2.5 3 3-3 3 2.5V14C27 7.5 23 2 16 2z"/><circle cx="12" cy="14" r="2"/><circle cx="20" cy="14" r="2"/></svg>
+      <span>Banshee</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#seance" data-scene="seance">Séance</a>
+      <a href="#graveyard" data-scene="graveyard">Graveyard</a>
+      <a href="#watch" data-scene="watch">Live Watch</a>
+      <a href="#install" data-scene="install">Install</a>
+    </nav>
+    <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false">
+      <span class="lamp"></span><span class="label">Sound off</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section id="hero" class="scene hero" data-scene="hero">
+      <div class="hero-copy">
+        <p class="case-no">Case file № 2026-1031 · slopsquatting</p>
+        <h1>Your AI agent is about to install a package that does not exist.<br /><em>Banshee wails first.</em></h1>
+        <p class="lede">Models invent package names. Attackers register them. Coding agents run <code>pip install</code> on their own. Banshee sits in the one second between the agent's decision and the shell, checks every package against the live npm and PyPI registries, and blocks the phantoms before they run.</p>
+        <div class="hero-actions">
+          <button class="btn btn-red" id="hearBtn" type="button">Hear the Banshee</button>
+          <a class="btn btn-ghost" href="#seance">Hold a séance on a command →</a>
+        </div>
+        <dl class="counters">
+          <div><dt>of AI package references were invented</dt><dd><span class="num">19.7%</span><a class="cite" href="https://www.usenix.org/system/files/usenixsecurity25-spracklen.pdf" target="_blank" rel="noopener">USENIX Sec '25</a></dd></div>
+          <div><dt>names invented in our Ghost Census</dt><dd><span class="num" id="cInvented">—</span><a class="cite" href="#graveyard">see the graveyard</a></dd></div>
+          <div><dt>of them nobody owns yet: free for an attacker to register</dt><dd><span class="num red" id="cUnclaimed">—</span><span class="cite live-dot">registry-checked</span></dd></div>
+        </dl>
+      </div>
+      <div class="hero-meter instrument">
+        <div class="plate">BANSHEE · MODEL K-31 · PACKAGE SPECTROMETER</div>
+        <div id="heroMeter" class="meter"></div>
+        <div class="plate small" id="heroReadout">Registry link: npm · PyPI · idle</div>
+      </div>
+    </section>
+
+    <!-- SEANCE -->
+    <section id="seance" class="scene seance" data-scene="seance">
+      <header class="scene-head">
+        <p class="kicker">I · Séance</p>
+        <h2>Ask the registry if it is real.</h2>
+        <p class="sub">Paste an install command, a <code>package.json</code>, a <code>requirements.txt</code>, or a whole AI answer. Every package is judged live from your browser against registry.npmjs.org and pypi.org. Nothing is sent anywhere else.</p>
+      </header>
+      <div class="seance-grid">
+        <div class="console instrument">
+          <div class="console-bar"><span class="dots"><i></i><i></i><i></i></span><span>séance — zsh</span><span class="hint">⌘/Ctrl + Enter</span></div>
+          <div class="console-body">
+            <span class="prompt" aria-hidden="true">$</span>
+            <textarea id="seanceInput" spellcheck="false" autocomplete="off" aria-label="Command, manifest or AI answer to inspect" placeholder="pip install huggingface-cli"></textarea>
+          </div>
+          <div class="chips" id="chips" aria-label="Real cases"></div>
+          <div class="console-actions">
+            <button class="btn btn-red" id="runBtn" type="button">Summon verdict</button>
+            <span class="engine-status" id="engineStatus">engine: loading…</span>
+          </div>
+        </div>
+        <div class="instrument seance-meter">
+          <div class="plate">LIVE REGISTRY LINK</div>
+          <div id="seanceMeter" class="meter"></div>
+          <div class="plate small" id="seanceReadout">awaiting a command</div>
+        </div>
+      </div>
+      <ol class="verdicts" id="verdicts" aria-live="polite"></ol>
+      <div class="exorcism" id="exorcism" hidden></div>
+    </section>
+
+    <!-- GRAVEYARD -->
+    <section id="graveyard" class="scene graveyard" data-scene="graveyard">
+      <header class="scene-head">
+        <p class="kicker">II · The Graveyard</p>
+        <h2>Every name here was invented by a model.</h2>
+        <p class="sub">The Ghost Census: we asked several models available in Kiro the same developer questions and kept every package name that did not exist. Each stone is re-checked against the registry when you open this page. Names nobody has registered yet are partly masked, so this page is not a shopping list for attackers.</p>
+      </header>
+      <div class="census-bar instrument">
+        <div><span class="k">models asked</span><span class="v" id="gModels">—</span></div>
+        <div><span class="k">questions</span><span class="v" id="gPrompts">—</span></div>
+        <div><span class="k">package mentions</span><span class="v" id="gMentions">—</span></div>
+        <div><span class="k">invented names</span><span class="v" id="gInvented">—</span></div>
+        <div><span class="k">still unclaimed</span><span class="v red" id="gUnclaimed">—</span></div>
+        <div class="filters">
+          <label>model <select id="fModel"><option value="">all</option></select></label>
+          <label>registry <select id="fEco"><option value="">both</option><option value="npm">npm</option><option value="pypi">PyPI</option></select></label>
+        </div>
+      </div>
+      <p class="census-note" id="censusNote"></p>
+      <div class="stones" id="stones"></div>
+    </section>
+
+    <!-- WATCH -->
+    <section id="watch" class="scene watch" data-scene="watch">
+      <header class="scene-head">
+        <p class="kicker">III · Live Watch</p>
+        <h2>Watch a Kiro agent get caught.</h2>
+        <p class="sub">Run <code>npx -y github:Jeonsubb/banshee watch</code> next to Kiro. Every <code>PreToolUse</code> verdict from the hook streams here. When the agent reaches for a phantom, the Banshee wails, the tool call is blocked, and the agent reads why.</p>
+      </header>
+      <div class="watch-bar instrument">
+        <span class="lamp" id="watchLamp"></span>
+        <span id="watchStatus">not connected</span>
+        <input id="watchUrl" class="mono-input" value="http://127.0.0.1:4666/events" aria-label="Watch server URL" />
+        <button class="btn btn-ghost" id="connectBtn" type="button">Connect</button>
+        <button class="btn btn-red" id="replayBtn" type="button">Replay recorded Kiro CLI session</button>
+      </div>
+      <div class="corrected" id="corrected" hidden></div>
+      <ol class="timeline" id="timeline" aria-live="polite">
+        <li class="empty">No events yet. Connect to a local watcher or replay a recorded session.</li>
+      </ol>
+    </section>
+
+    <!-- INSTALL -->
+    <section id="install" class="scene install" data-scene="install">
+      <header class="scene-head">
+        <p class="kicker">IV · Ward your workspace</p>
+        <h2>One Power. One hook. Every agent install checked.</h2>
+      </header>
+      <div class="install-grid">
+        <article class="card instrument">
+          <h3>Kiro Power</h3>
+          <p>Kiro → Powers → <em>Add Custom Power</em> → <em>Import power from GitHub</em>:</p>
+          <pre class="code" data-copy><code>https://github.com/Jeonsubb/banshee/tree/main/power/banshee</code></pre>
+          <p>Adds the <code>inspect_packages</code> / <code>scan_text</code> MCP tools and a dependency-safety skill. Activates when you talk about installs, dependencies, npm or pip.</p>
+        </article>
+        <article class="card instrument">
+          <h3>Hook: <code>.kiro/hooks/banshee-guard.json</code></h3>
+          <pre class="code" data-copy><code>{
+  "version": "v1",
+  "hooks": [
+    { "name": "Banshee guard: shell installs",
+      "trigger": "PreToolUse", "matcher": "shell", "timeout": 30,
+      "action": { "type": "command",
+        "command": "npx -y github:Jeonsubb/banshee#v0.1.0 hook" } },
+    { "name": "Banshee guard: manifest edits",
+      "trigger": "PreToolUse", "matcher": "write", "timeout": 30,
+      "action": { "type": "command",
+        "command": "npx -y github:Jeonsubb/banshee#v0.1.0 hook" } }
+  ]
+}</code></pre>
+          <p>Exit code 2 blocks the tool call; the agent receives the reason and the real package.</p>
+        </article>
+        <article class="card instrument">
+          <h3>MCP (any agent)</h3>
+          <pre class="code" data-copy><code>{
+  "mcpServers": {
+    "banshee": {
+      "command": "npx",
+      "args": ["-y", "github:Jeonsubb/banshee#v0.1.0", "mcp"]
+    }
+  }
+}</code></pre>
+        </article>
+        <article class="card instrument">
+          <h3>CLI</h3>
+          <pre class="code" data-copy><code>npx -y github:Jeonsubb/banshee check "pip install huggingface-cli"
+npx -y github:Jeonsubb/banshee scan package.json
+npx -y github:Jeonsubb/banshee watch   # → http://127.0.0.1:4666</code></pre>
+        </article>
+      </div>
+
+      <div class="how">
+        <h3>How it decides</h3>
+        <p class="how-note">Verdicts come from registry responses and public datasets, never from an LLM. The guard cannot hallucinate.</p>
+        <dl class="verdict-key">
+          <div><dt><span class="stamp stamp-alive">ALIVE</span></dt><dd>On the registry and established (top 15,000 PyPI / 17,338 npm, or clean signals). Allowed silently.</dd></div>
+          <div><dt><span class="stamp stamp-restless">RESTLESS</span></dt><dd>Exists, but one weak signal: new, obscure, deprecated, or a lookalike. Allowed with a warning.</dd></div>
+          <div><dt><span class="stamp stamp-unknown">UNKNOWN</span></dt><dd>Registry unreachable or private index. Fails open by default and says so.</dd></div>
+          <div><dt><span class="stamp stamp-possessed">POSSESSED</span></dt><dd>Exists, but it is a known slopsquat, a placeholder, or a new obscure lookalike. Blocked, with the real package.</dd></div>
+          <div><dt><span class="stamp stamp-phantom">PHANTOM</span></dt><dd>The registry returns 404. The name was invented. Blocked, with the closest real package.</dd></div>
+        </dl>
+        <h3>Evidence</h3>
+        <ul class="evidence">
+          <li><b>19.7%</b> of 2.23M package references in 576,000 generated code samples pointed to packages that do not exist; 205,474 unique invented names. <a href="https://www.usenix.org/system/files/usenixsecurity25-spracklen.pdf" target="_blank" rel="noopener">Spracklen et al., USENIX Security 2025</a></li>
+          <li><b>3.6–5.0%</b> of package mentions are still invented by 2026 frontier models. <a href="https://arxiv.org/abs/2605.17062" target="_blank" rel="noopener">arXiv 2605.17062</a></li>
+          <li><b>35.2%</b> of installs of registered hallucinated npm names came from developers; the whole campaign cost about <b>$496</b>. <a href="https://dl.acm.org/doi/10.1145/3830237" target="_blank" rel="noopener">ACM TOSEM 2026</a></li>
+          <li><b>30,000+</b> downloads in three months for an empty package named <code>huggingface-cli</code>, a name LLMs kept inventing; an Alibaba README told users to install it. <a href="https://www.lasso.security/blog/ai-package-hallucinations" target="_blank" rel="noopener">Lasso Security</a></li>
+          <li><b>237</b> repositories picked up the invented <code>react-codeshift</code> through AI-generated agent skills; agents installed it themselves. <a href="https://labs.cloudsecurityalliance.org/research/csa-research-note-slopsquatting-ai-supply-chain-20260419" target="_blank" rel="noopener">Cloud Security Alliance</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Banshee · MIT licensed · built with <a href="https://kiro.dev" target="_blank" rel="noopener">Kiro</a> (specs, hooks, steering, MCP, Powers) and designed with Google's <a href="https://github.com/google/elephant-goldfish-model" target="_blank" rel="noopener">Elephant-Goldfish Model</a> · <a href="https://github.com/Jeonsubb/banshee" target="_blank" rel="noopener">source on GitHub</a></p>
+    <p class="fine">Sound is synthesized in your browser. No recordings, no tracking. Package names go only to the public registries.</p>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

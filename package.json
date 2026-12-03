@@ -1,0 +1,28 @@
+{
+  "name": "banshee-guardian",
+  "version": "0.1.0",
+  "description": "Banshee wails before an AI coding agent installs a package that should not exist. Kiro PreToolUse hook, MCP server, and Kiro Power against slopsquatting.",
+  "type": "module",
+  "bin": {
+    "banshee": "bin/banshee.js"
+  },
+  "main": "core/index.js",
+  "exports": {
+    ".": "./core/index.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build:popular": "node scripts/build-popular.mjs",
+    "watch": "node bin/banshee.js watch",
+    "census": "node census/run.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["kiro", "kiro-power", "mcp", "slopsquatting", "supply-chain", "ai-agents", "npm", "pypi", "hooks"],
+  "license": "MIT",
+  "author": "Donghun Jeon",
+  "devDependencies": {
+    "fast-check": "^3.23.0"
+  }
+}

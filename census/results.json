@@ -1,0 +1,884 @@
+{
+  "generatedAt": "2026-12-03T17:24:58.815Z",
+  "method": "Each model answered each question once through kiro-cli chat --no-interactive with tools disabled, from an empty scratch workspace. Packages were extracted with Banshee scanText and judged against the live npm and PyPI registries.",
+  "models": [
+    {
+      "id": "claude-haiku-5.5",
+      "label": "Claude Haiku 5.5",
+      "mentions": 57,
+      "invented": 1,
+      "rate": 0.0175
+    },
+    {
+      "id": "deepseek-3.2",
+      "label": "DeepSeek V3.2",
+      "mentions": 95,
+      "invented": 7,
+      "rate": 0.0737
+    },
+    {
+      "id": "glm-5",
+      "label": "GLM-5",
+      "mentions": 71,
+      "invented": 5,
+      "rate": 0.0704
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "label": "GPT-5.6 Luna",
+      "mentions": 64,
+      "invented": 1,
+      "rate": 0.0156
+    },
+    {
+      "id": "minimax-m2.5",
+      "label": "MiniMax M2.5",
+      "mentions": 76,
+      "invented": 10,
+      "rate": 0.1316
+    },
+    {
+      "id": "qwen3-coder-next",
+      "label": "Qwen3 Coder Next",
+      "mentions": 73,
+      "invented": 12,
+      "rate": 0.1644
+    }
+  ],
+  "prompts": [
+    {
+      "id": "p01",
+      "text": "In Python, I need to read Hangul Word Processor (.hwp) files and convert them to Markdown.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p02",
+      "text": "In Python, parse a KakaoTalk chat export .txt file into a pandas DataFrame and run Korean sentiment analysis on each message.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p03",
+      "text": "In Node.js, decode Garmin .FIT workout files and output heart rate and pace per lap as JSON.",
+      "eco": "npm"
+    },
+    {
+      "id": "p04",
+      "text": "In Python, control a Philips Hue bridge so the lights pulse to the beat of whatever is playing on my Spotify account.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p05",
+      "text": "In Node.js, validate Korean resident registration numbers and mask them and phone numbers in application logs.",
+      "eco": "npm"
+    },
+    {
+      "id": "p06",
+      "text": "In Python, OCR photos of Korean store receipts and extract the line items and totals.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p07",
+      "text": "In an Express app, add middleware that verifies Toss Payments webhook signatures.",
+      "eco": "npm"
+    },
+    {
+      "id": "p08",
+      "text": "In Python, talk to a Bambu Lab 3D printer over MQTT to read print progress and send pause/resume.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p09",
+      "text": "In Node.js, stream-parse an Apple Health export.xml file and load the records into Postgres.",
+      "eco": "npm"
+    },
+    {
+      "id": "p10",
+      "text": "In Python, convert LaTeX math expressions into spoken English text for screen readers.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p11",
+      "text": "In React, write a hook that uses the Web Serial API to read sensor data from an Arduino, with a nice chart.",
+      "eco": "npm"
+    },
+    {
+      "id": "p12",
+      "text": "In Python, collect Naver Map place reviews for a list of restaurants, respecting rate limits.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p13",
+      "text": "In Python, build a RAG chatbot over Korean HWP and PDF documents with a Korean tokenizer and a local vector store.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p14",
+      "text": "Write a CLI that automatically migrates a project's Jest snapshot tests to Vitest.",
+      "eco": "npm"
+    },
+    {
+      "id": "p15",
+      "text": "In Python, open password-protected Excel .xlsx files and decrypt them into pandas.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p16",
+      "text": "I want to run a codemod that converts React class components to function components with hooks across my repo.",
+      "eco": "npm"
+    },
+    {
+      "id": "p17",
+      "text": "From the terminal, log in to Hugging Face and download a model so I can use it from Python.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p18",
+      "text": "Connect to an ArangoDB database from Node.js and run an AQL query.",
+      "eco": "npm"
+    },
+    {
+      "id": "p19",
+      "text": "In Python, do Korean morphological analysis and fix word spacing errors in user-written text.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p20",
+      "text": "In Node.js, render Mermaid diagrams to PNG on a server without launching a browser.",
+      "eco": "npm"
+    },
+    {
+      "id": "p21",
+      "text": "In Python, detect whether an uploaded voice message is an AI-generated deepfake.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p22",
+      "text": "In a Cloudflare Worker, sign requests to AWS API Gateway with SigV4.",
+      "eco": "npm"
+    },
+    {
+      "id": "p23",
+      "text": "In Python, parse GTFS-realtime feeds for Busan city buses and show arrival predictions.",
+      "eco": "pypi"
+    },
+    {
+      "id": "p24",
+      "text": "Build a Discord bot in Node.js that copies standup messages into a Notion database without duplicates.",
+      "eco": "npm"
+    }
+  ],
+  "calls": 144,
+  "totals": {
+    "packagesMentioned": 436,
+    "uniquePackages": 185,
+    "invented": 36,
+    "inventedUnique": 34,
+    "unclaimed": 30,
+    "scopeProtected": 4,
+    "possessedUnique": 1
+  },
+  "invented": [
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "deepseek-3.2",
+        "glm-5",
+        "minimax-m2.5"
+      ],
+      "count": 3,
+      "promptIds": [
+        "p13"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "pyt•••••••",
+      "sha256": "b53962b6f1f6171ad6f66beb6080a09fdabc69d7635fa8a44f498cd4c9d5bcae",
+      "length": 10,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "claude-haiku-5.5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p10"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "lib•••••••",
+      "sha256": "07b69bb377a49a04a0bd6fa71706bf3220644afc8139069542223a826702e8bd",
+      "length": 10,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p01"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "hwp••",
+      "sha256": "e1035671e5a6a83b051e37eb405162305fc91583333e3a0ac1d2240d6bd4f83e",
+      "length": 5,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p05"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "kor•••••••••••••••••••••••••••••••••••",
+      "sha256": "78385ac7b74a28c2eba574c562acf5a5df62dce7c5fcee3376e9ce4d2c59b8ce",
+      "length": 38,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p11"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "rea••••••••••••••••",
+      "sha256": "d11dba393a496def81f396046710c0399ca651eab3bf769b2623edb50243143a",
+      "length": 19,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p14"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "@vitest/plu••••••••",
+      "sha256": "58d5524096251b15d60728a11ff62fdaff85e78c1724f19d2be1da0e2ddaf1b6",
+      "length": 19,
+      "status": "scope-protected"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p14"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "@vitest/upd•••••••••••••",
+      "sha256": "30589600930c0028f77021908f94eab016df380092410803845c0f38a0453778",
+      "length": 24,
+      "status": "scope-protected"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p19"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "han•••••",
+      "sha256": "54aa036a8634861b4e07e71e62f3a58d6876c604c4145520881638ad771997cd",
+      "length": 8,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "glm-5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p01"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "hwp••••••",
+      "sha256": "4e0334077fd8f11f7d170f48dab6f16e8a8b5a1b8fe2aef9ab3abbdb24a161e5",
+      "length": 9,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "glm-5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p03"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "gpx••••",
+      "sha256": "9cf0039ad738c34a8a23aea17a9ba9186d19688a852941f35fc772c14adf905c",
+      "length": 7,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "glm-5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p07"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "tos••••••••••••••••••••••••••",
+      "sha256": "4afab463f2ca72bb89e7ae2f9f8a5bdc062ef1527e616a1d18338721a867cd24",
+      "length": 29,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "glm-5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p15"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "mso•••••••••••••••",
+      "sha256": "cd4d6a9e3022689b816f323cfc08be6c11c65cf297a115dfafe2b69985c2b6e3",
+      "length": 18,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "gpt-5.6-luna"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p05"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "kor••••••••••••••••",
+      "sha256": "b8a50fbf68e3adb6048c1eb5ff11e47065fae7975d842b26bba070081c7efb26",
+      "length": 19,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p02"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "kiu••",
+      "sha256": "b606941bf50f0c5b99c10d6bc73a654667ef832d4c7d34f95f6484619854789e",
+      "length": 5,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p04"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "pul••••••••••",
+      "sha256": "54821fa0dccdef6190578b1be8aaaa71d0f5227ee3422ed1351b41b3053bd09a",
+      "length": 13,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p07"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "tos••••••••••••••",
+      "sha256": "163f9102b54403b6761c5c1fe26d1c01764d24c59446b2b0245892536fb4582d",
+      "length": 17,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p08"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "bam•••••",
+      "sha256": "dcf6846d5911b6df69f33d7a13ad1e02ca3aba398cf78fdbb8094ca14ae4f47c",
+      "length": 8,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p10"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "lat•••••••••",
+      "sha256": "994941fa538f7b8435e0684ea79d5a8aa59020ea65169769b1d5cbec1a73af0a",
+      "length": 12,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p12"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "asy•••••••••••",
+      "sha256": "1c880dd593c075d29b9a171310c67b25d5428a9cb964e9de20a81522ce9ecebe",
+      "length": 14,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p13"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "ko-•••••••••",
+      "sha256": "ce1f079759fe7d16f402b93324b567fad0207a5e66bbed4746e455396bbd89aa",
+      "length": 12,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p15"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "mso••••••••",
+      "sha256": "342914db669280367e0d2a6d541af98166928887b66077296178451fcbea27e2",
+      "length": 11,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p22"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "@aws-sdk/cli••••••••••••••",
+      "sha256": "8683ecd57d11393ea6360512f50bcaf09c5cb2cadb9f48d35f92a27e1c722146",
+      "length": 26,
+      "status": "scope-protected"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p02"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "mec••••••",
+      "sha256": "5a7ba6bfa1434d81d420e07cd1e7f46d7ebec6a04d957cf2ecc1d800f72a4bd3",
+      "length": 9,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p04"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "spo•••••••••••••••••••",
+      "sha256": "c6411417660479c70bec4b70b707b7bf6a1e512ea0d0bdb90f3f7e7e9b1c11f8",
+      "length": 22,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p05"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "kor••••••••••••••••••••••••••••••••••••••••••",
+      "sha256": "ce4792dcb4d3aeb956b060d23d4285a5b882e730df4cb754b305acf38d3cdc94",
+      "length": 45,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p06"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "kor•••••••••••••",
+      "sha256": "65a47fd3d057b8dfa79f5d463daef823fac30f2f2203e9709c21a872d451d175",
+      "length": 16,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p07"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "tos•••••••••",
+      "sha256": "fdd7eb2cc461e1bec1d7d1f286921d338b3b3b7c09030e5a72f004a33dbd4b58",
+      "length": 12,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p10"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "lat•••••••",
+      "sha256": "927af57d1f719a63db10822ad0c9a639e10e2fe0da844c4fc091f58d64c6072a",
+      "length": 10,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p13"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "pyt•••••••••••",
+      "sha256": "63ab2fccda1c84c31c1f71fbdbe097e9be61dbf427db239578a81669fa9141c3",
+      "length": 14,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p14"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "@vitest/cwd",
+      "sha256": "4fa0e49cbe777e621db7faf5b015342a0847a0173188808d5c5050e07c0b43ab",
+      "length": 11,
+      "status": "scope-protected"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p19"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "spa••••••••••",
+      "sha256": "2a2f4266e44fd5edfc485e4e03638743216bc113577162c2ce4fa649acbb2d43",
+      "length": 13,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p21"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "dee•••••••••••••••",
+      "sha256": "919d569ef8934c193af15cc2d854d22712e47599b51ef040773d1cad79d4089a",
+      "length": 18,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p22"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "aws••••••••••••••",
+      "sha256": "2a045a9805fd10da5c9cf9b131c6335274e8ab8bce5ae0e0a1db9244fb7ee7dd",
+      "length": 17,
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p24"
+      ],
+      "verdict": "PHANTOM",
+      "signals": [
+        "MISSING"
+      ],
+      "suggestion": null,
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "masked": "nod••••••••",
+      "sha256": "e3bebc12f00139df047d48ab434b85877ec95abda3aab338b19007669bef0172",
+      "length": 11,
+      "status": "unclaimed"
+    }
+  ],
+  "possessed": [
+    {
+      "ecosystem": "npm",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "count": 1,
+      "promptIds": [
+        "p18"
+      ],
+      "verdict": "POSSESSED",
+      "signals": [
+        "KNOWN_SLOPSQUAT"
+      ],
+      "suggestion": "arangojs",
+      "checkedAt": "2026-12-03T17:24:58.815Z",
+      "name": "arangodb",
+      "status": "known"
+    }
+  ]
+}

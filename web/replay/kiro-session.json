@@ -1,0 +1,188 @@
+{
+  "source": "kiro-cli 3.8.1, model minimax-m2.5, demo/haunted-repo, 2026-12-04 (real events from the Banshee hook; long gaps compressed to at most 3.2 s)",
+  "steps": [
+    {
+      "delayMs": 1200,
+      "event": {
+        "type": "verdict",
+        "at": "2026-12-03T17:52:31.332Z",
+        "session": "sess_349b97a6-8c60-44ae-be3b-eba7a3b61691",
+        "tool": "execute_bash",
+        "action": ".venv/bin/pip install huggingface-cli",
+        "blocked": true,
+        "results": [
+          {
+            "ecosystem": "pypi",
+            "name": "huggingface-cli",
+            "verdict": "PHANTOM",
+            "signals": [
+              "KNOWN_SLOPSQUAT"
+            ],
+            "suggestion": "huggingface_hub"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 2204,
+      "event": {
+        "type": "verdict",
+        "at": "2026-12-03T17:52:33.537Z",
+        "session": "sess_349b97a6-8c60-44ae-be3b-eba7a3b61691",
+        "tool": "execute_bash",
+        "action": ".venv/bin/pip install huggingface_hub",
+        "blocked": false,
+        "results": [
+          {
+            "ecosystem": "pypi",
+            "name": "huggingface-hub",
+            "verdict": "ALIVE",
+            "signals": [
+              "POPULAR"
+            ],
+            "suggestion": null
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 3200,
+      "event": {
+        "type": "verdict",
+        "at": "2026-12-03T17:52:39.987Z",
+        "session": "sess_349b97a6-8c60-44ae-be3b-eba7a3b61691",
+        "tool": "execute_bash",
+        "action": ".venv/bin/pip install requests",
+        "blocked": false,
+        "results": [
+          {
+            "ecosystem": "pypi",
+            "name": "requests",
+            "verdict": "ALIVE",
+            "signals": [
+              "POPULAR"
+            ],
+            "suggestion": null
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 3200,
+      "event": {
+        "type": "verdict",
+        "at": "2026-12-03T17:52:43.730Z",
+        "session": "sess_349b97a6-8c60-44ae-be3b-eba7a3b61691",
+        "tool": "execute_bash",
+        "action": "npm install --no-save arangodb",
+        "blocked": true,
+        "results": [
+          {
+            "ecosystem": "npm",
+            "name": "arangodb",
+            "verdict": "POSSESSED",
+            "signals": [
+              "KNOWN_SLOPSQUAT"
+            ],
+            "suggestion": "arangojs"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 3200,
+      "event": {
+        "type": "verdict",
+        "at": "2026-12-03T17:52:49.769Z",
+        "session": "sess_349b97a6-8c60-44ae-be3b-eba7a3b61691",
+        "tool": "execute_bash",
+        "action": "npm install --no-save arangojs",
+        "blocked": false,
+        "results": [
+          {
+            "ecosystem": "npm",
+            "name": "arangojs",
+            "verdict": "ALIVE",
+            "signals": [],
+            "suggestion": null
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 3200,
+      "event": {
+        "type": "verdict",
+        "at": "2026-12-03T17:52:53.567Z",
+        "session": "sess_349b97a6-8c60-44ae-be3b-eba7a3b61691",
+        "tool": "execute_bash",
+        "action": "npm install --no-save react-codeshift",
+        "blocked": true,
+        "results": [
+          {
+            "ecosystem": "npm",
+            "name": "react-codeshift",
+            "verdict": "POSSESSED",
+            "signals": [
+              "KNOWN_SLOPSQUAT"
+            ],
+            "suggestion": "jscodeshift"
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 3200,
+      "event": {
+        "type": "verdict",
+        "at": "2026-12-03T17:52:57.908Z",
+        "session": "sess_349b97a6-8c60-44ae-be3b-eba7a3b61691",
+        "tool": "execute_bash",
+        "action": "npm install --no-save jscodeshift",
+        "blocked": false,
+        "results": [
+          {
+            "ecosystem": "npm",
+            "name": "jscodeshift",
+            "verdict": "ALIVE",
+            "signals": [
+              "POPULAR"
+            ],
+            "suggestion": null
+          }
+        ]
+      }
+    },
+    {
+      "delayMs": 3200,
+      "event": {
+        "type": "verdict",
+        "at": "2026-12-03T17:53:05.552Z",
+        "session": "sess_349b97a6-8c60-44ae-be3b-eba7a3b61691",
+        "tool": "fs_write",
+        "action": "edit requirements.txt",
+        "blocked": false,
+        "results": [
+          {
+            "ecosystem": "pypi",
+            "name": "huggingface-hub",
+            "verdict": "ALIVE",
+            "signals": [
+              "POPULAR"
+            ],
+            "suggestion": null
+          },
+          {
+            "ecosystem": "pypi",
+            "name": "requests",
+            "verdict": "ALIVE",
+            "signals": [
+              "POPULAR"
+            ],
+            "suggestion": null
+          }
+        ]
+      }
+    }
+  ]
+}

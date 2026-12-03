@@ -1,0 +1,21 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Banshee guard: shell installs",
+      "description": "Dogfooding: every install Kiro tries while building Banshee is checked by Banshee first. Blocks PHANTOM and POSSESSED packages (exit 2) and explains the fix to the agent.",
+      "trigger": "PreToolUse",
+      "matcher": "shell",
+      "timeout": 30,
+      "action": { "type": "command", "command": "node bin/banshee.js hook" }
+    },
+    {
+      "name": "Banshee guard: manifest and config edits",
+      "description": "Checks new dependencies written into package.json / requirements*.txt / pyproject.toml and blocks agent edits of .banshee.json.",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "timeout": 30,
+      "action": { "type": "command", "command": "node bin/banshee.js hook" }
+    }
+  ]
+}

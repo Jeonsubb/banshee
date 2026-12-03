@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "banshee": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "github:Jeonsubb/banshee#v0.1.0", "mcp"]
+    }
+  }
+}

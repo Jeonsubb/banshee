@@ -1,0 +1,19 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run tests when core changes",
+      "description": "Every agent save under core/, lib/, bin/, mcp/ or server/ runs the unit and property-based tests and feeds the result back to the agent.",
+      "trigger": "PostFileSave",
+      "matcher": "(core|lib|bin|mcp|server|test)/.*\\.(js|mjs)$",
+      "timeout": 120,
+      "action": { "type": "command", "command": "npm test --silent 2>&1 | tail -n 25" }
+    },
+    {
+      "name": "Run tests after each spec task",
+      "trigger": "PostTaskExecution",
+      "timeout": 180,
+      "action": { "type": "command", "command": "npm test --silent 2>&1 | tail -n 40" }
+    }
+  ]
+}
