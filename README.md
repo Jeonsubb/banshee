@@ -36,7 +36,7 @@ Security is layered. Banshee does not replace the layers you already have; it fi
 | Anyone | [Banshee Watch](https://jeonsubb.github.io/banshee/) website | paste a text, a mail, or an AI answer into the Séance |
 | Registries (v0.4) | [Pre-claim feed](docs/preclaim.md) | hashes of AI-invented names, so a registry can reserve them before an attacker does |
 
-**Live site:** https://jeonsubb.github.io/banshee/ · **Demo video:** https://youtu.be/NHi1Gu9gdTo
+**Live site:** https://jeonsubb.github.io/banshee/ · **Demo video:** https://youtu.be/oWJ2GXjdp6g
 
 ## For agents: the Kiro hook
 
@@ -101,6 +101,8 @@ jobs:
 ```
 
 `.banshee-ignore` and `.banshee.json` are read from the base branch, so a pull request cannot switch off its own check; protect the workflow file with branch protection.
+
+See it on a real pull request: [#1](https://github.com/Jeonsubb/banshee/pull/1) adds an AI-written `SETUP.md`; the check fails with three annotations (`huggingface-cli`, `react-codeshift`, `github-cli-releases.top`) and `npm install express` passes.
 
 ## For people: Banshee for Chrome
 
