@@ -1,0 +1,1 @@
+{"conversation_id":"9b7e1c2a-5d3f-4a60-8c1e-0f4d2a6b7c88","generation_id":"1e2d3c4b-aaaa-4bbb-8ccc-123456789abc","hook_event_name":"beforeShellExecution","command":"pip install huggingface-cli","cwd":"/Users/dev/demo","workspace_roots":["/Users/dev/demo"]}

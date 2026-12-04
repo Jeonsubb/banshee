@@ -11,6 +11,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#0b0d0c" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
 </head>
 <body>
   <canvas id="fog" aria-hidden="true"></canvas>
@@ -62,7 +65,7 @@
       <header class="scene-head">
         <p class="kicker">I · Séance</p>
         <h2>Ask the registry if it is real.</h2>
-        <p class="sub">Paste an install command, a <code>package.json</code>, a <code>requirements.txt</code>, or a whole AI answer. Every package is judged live from your browser against registry.npmjs.org and pypi.org. Nothing is sent anywhere else.</p>
+        <p class="sub">Paste an install command, a <code>package.json</code>, a text message, a mail, or a whole AI answer. Packages and links are judged live from your browser: only package and domain names go to npm, PyPI and rdap.org, nothing else. On Android, install this page (browser menu, Add to Home screen) and share a text message to Banshee; the shared text stays in your browser.</p>
       </header>
       <div class="seance-grid">
         <div class="console instrument">
@@ -158,11 +161,11 @@
     { "name": "Banshee guard: shell installs",
       "trigger": "PreToolUse", "matcher": "shell", "timeout": 30,
       "action": { "type": "command",
-        "command": "npx -y github:Jeonsubb/banshee#v0.3.0 hook" } },
+        "command": "npx -y github:Jeonsubb/banshee#v0.4.0 hook" } },
     { "name": "Banshee guard: manifest edits",
       "trigger": "PreToolUse", "matcher": "write", "timeout": 30,
       "action": { "type": "command",
-        "command": "npx -y github:Jeonsubb/banshee#v0.3.0 hook" } }
+        "command": "npx -y github:Jeonsubb/banshee#v0.4.0 hook" } }
   ]
 }</code></pre>
           <p>Exit code 2 blocks the tool call; the agent receives the reason and the real package.</p>
@@ -173,7 +176,7 @@
   "mcpServers": {
     "banshee": {
       "command": "npx",
-      "args": ["-y", "github:Jeonsubb/banshee#v0.3.0", "mcp"]
+      "args": ["-y", "github:Jeonsubb/banshee#v0.4.0", "mcp"]
     }
   }
 }</code></pre>

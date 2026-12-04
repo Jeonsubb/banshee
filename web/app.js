@@ -133,4 +133,29 @@ if (params.get('replay') === '1') {
 }
 if (params.get('connect') === '1') watch.connect();
 
+
+// ---- installed app: share target (Android "Share -> Banshee") ----
+if ('serviceWorker' in navigator && !params.has('vclock')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+async function readShared() {
+  try {
+    const cache = await caches.open('banshee-share');
+    const key = new URL('./__shared', location.href).href;
+    const hit = await cache.match(key);
+    if (!hit) return null;
+    await cache.delete(key);
+    const s = await hit.json();
+    return [s.title, s.text, s.url].filter(Boolean).join('\n').trim() || null;
+  } catch { return null; }
+}
+if (location.hash === '#shared') {
+  readShared().then((text) => {
+    history.replaceState(null, '', location.pathname + '?scene=seance');
+    if (!text) return;
+    document.getElementById('seance')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    setTimeout(() => seance.autoType(text, { speed: 6 }), 300);
+  });
+}
+
 window.banshee = { seance, watch, heroMeter, soundEnabled, audioState, wailFx, stopDrift: () => clearInterval(driftTimer) };

@@ -5,6 +5,10 @@ import * as core from './core/index.js';
 let registry = null;
 /** Swap the registry (tests, offline demos). */
 export function setRegistry(r) { registry = r; }
+
+let blocklist = null;
+/** Set the optional list of reported phishing URLs (or null). A list older than 72 h is ignored by the engine. */
+export function setBlocklist(list) { blocklist = list || null; }
 function reg() {
   if (!registry) registry = core.createRegistry({ timeoutMs: 6000 });
   return registry;
@@ -58,10 +62,13 @@ export async function handle(msg) {
       const anchors = (Array.isArray(msg.anchors) ? msg.anchors : []).slice(0, 120)
         .filter((a) => a && typeof a.href === 'string' && /^https?:/i.test(a.href))
         .map((a) => ({ href: a.href, text: String(a.text || '').slice(0, 300) }));
-      const vs = await core.inspectLinks(anchors, { registry: reg() });
+      const vs = await core.inspectLinks(anchors, { registry: reg(), blocklist });
       const results = anchors.map((a) => {
         const r = registrableOf(a.href);
-        const same = vs.filter((v) => v?.ref?.name === r);
+        // A REPORTED verdict belongs to the one link that was listed: another link to the same domain must not inherit it.
+        const mine = typeof core.normalizeUrl === 'function' ? core.normalizeUrl(a.href) : a.href;
+        const same = vs.filter((v) => v?.ref?.name === r
+          && (!(v.signals || []).some((s) => s.id === 'REPORTED') || (mine !== '' && mine === core.normalizeUrl(v.ref.raw))));
         const exact = same.find((v) => v.ref.raw === a.href && (v.ref.text ?? '') === a.text)
           || same.find((v) => (v.ref.text ?? '') === a.text)
           || same.find((v) => !(v.signals || []).some((s) => s.id === 'TEXT_MISMATCH'))

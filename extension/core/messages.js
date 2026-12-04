@@ -2,6 +2,7 @@
 // what was blocked, why, and the exact package to use instead, in a few lines.
 import { findBrandByDomain } from './brands.js';
 import { reportedSignals } from './links.js';
+import { reportedListName } from './blocklist.js';
 
 /** @typedef {import('./judge.js').Verdict} Verdict */
 
@@ -181,6 +182,8 @@ export function formatLinkWarning(v) {
     else why = `could not be verified (${sig('UNREACHABLE')?.detail ?? 'registry unreachable'})`;
   } else if (v.verdict === 'PHANTOM') {
     why = `${brand ? `looks like ${brand} and ` : ''}is not registered, so anyone can register it`;
+  } else if (sig('REPORTED')) {
+    why = `was reported as phishing (${reportedListName(sig('REPORTED')?.detail ?? '') || 'a public list'})`;
   } else if (sig('SHORTENER')) {
     why = 'hides where it goes';
   } else if (brand && (sig('LOOKALIKE') || sig('BRAND_IN_NAME') || sig('SHARED_HOST_BRAND'))) {
@@ -237,6 +240,7 @@ export const LINK_SENTENCES = {
   NEWBORN: (_v, s) => `was registered ${days(s.detail)}`,
   YOUNG: (_v, s) => `was registered ${days(s.detail)}`,
   UNREGISTERED: () => 'nobody has registered it, so anyone could put an installer there',
+  REPORTED: (_v, s) => `was reported as phishing (${reportedListName(s.detail) || 'a public list'})`,
 };
 
 /** @param {string} s */

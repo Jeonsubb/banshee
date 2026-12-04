@@ -17,6 +17,8 @@
   .toggles { padding:4px 16px 8px; }
   label { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px dashed rgba(237,232,211,.1); cursor:pointer; }
   input { accent-color: var(--red); }
+  label.long { gap:12px; } label.long span { flex:1; font-size:12px; }
+  .status { color:var(--dim); font-size:11px; padding:6px 0 0; min-height:1em; }
   footer { padding:10px 16px 14px; font-size:11px; color:var(--dim); }
   a { color:var(--green); }
   .none { padding:12px 16px; color:var(--dim); }
@@ -37,8 +39,10 @@
   <label>Check links <input type="checkbox" id="t-links"></label>
   <label>Check packages in code <input type="checkbox" id="t-packages"></label>
   <label>Wail (sound) <input type="checkbox" id="t-sound"></label>
+  <label class="long"><span>Also use OpenPhish's list of reported phishing (personal, non-commercial use)</span> <input type="checkbox" id="t-knownBad"></label>
+  <div class="status" id="kb-status"></div>
 </div>
-<footer>Only domain and package names leave your browser (to rdap.org, registry.npmjs.org, pypi.org). <a href="https://jeonsubb.github.io/banshee/" target="_blank" rel="noopener">Banshee Watch</a></footer>
-<script src="popup.js"></script>
+<footer>Only domain and package names leave your browser (to rdap.org, registry.npmjs.org, pypi.org). The OpenPhish list, if on, is downloaded and checked here. <a href="https://jeonsubb.github.io/banshee/" target="_blank" rel="noopener">Banshee Watch</a></footer>
+<script type="module" src="popup.js"></script>
 </body>
 </html>

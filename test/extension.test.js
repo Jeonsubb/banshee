@@ -23,7 +23,7 @@ test('content.js is a classic script (no import/export) so Chrome can inject it'
 });
 
 test('extension/core is in sync with core/', () => {
-  for (const f of ['index.js', 'judge.js', 'registry.js', 'parse-command.js']) {
+  for (const f of ['index.js', 'judge.js', 'registry.js', 'parse-command.js', 'links.js', 'blocklist.js', 'messages.js']) {
     assert.equal(readFileSync(join(ext, 'core', f), 'utf8'), readFileSync(join(root, 'core', f), 'utf8'), `run node scripts/build-extension.mjs (${f})`);
   }
 });

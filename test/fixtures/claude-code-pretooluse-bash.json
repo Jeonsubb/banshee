@@ -1,0 +1,1 @@
+{"session_id":"c1f0a2b4-7d1e-4c55-9a53-2f6a1d0b9e11","transcript_path":"/Users/dev/.claude/projects/demo/c1f0a2b4.jsonl","cwd":"/Users/dev/demo","permission_mode":"default","hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"pip install huggingface-cli","description":"Install the Hugging Face CLI"}}

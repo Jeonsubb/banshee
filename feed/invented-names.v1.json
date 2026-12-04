@@ -1,0 +1,385 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-03T17:24:58.815Z",
+  "censusDate": "2026-12-03",
+  "source": "Banshee Ghost Census 2026-12",
+  "method": "Names that an AI model invented in the Banshee Ghost Census and that did not exist on the registry on the census date. sha256 is the SHA-256 (hex) of \"<ecosystem>:<normalized name>\"; npm names are lowercased, PyPI names follow PEP 503 (lowercase, runs of - _ . become -). Statuses: unclaimed (anyone could register it), scope-protected (a scoped npm name that only the scope owner can publish), known (already public as an AI-invented name). Hashing keeps the list from being a shopping list for casual readers. It does not hide a name from someone who reruns the public prompts.",
+  "entries": [
+    {
+      "ecosystem": "npm",
+      "sha256": "163f9102b54403b6761c5c1fe26d1c01764d24c59446b2b0245892536fb4582d",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "prompts": [
+        "p07"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "2a045a9805fd10da5c9cf9b131c6335274e8ab8bce5ae0e0a1db9244fb7ee7dd",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p22"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "30589600930c0028f77021908f94eab016df380092410803845c0f38a0453778",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "prompts": [
+        "p14"
+      ],
+      "status": "scope-protected"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "4afab463f2ca72bb89e7ae2f9f8a5bdc062ef1527e616a1d18338721a867cd24",
+      "models": [
+        "glm-5"
+      ],
+      "prompts": [
+        "p07"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "4fa0e49cbe777e621db7faf5b015342a0847a0173188808d5c5050e07c0b43ab",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p14"
+      ],
+      "status": "scope-protected"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "58d5524096251b15d60728a11ff62fdaff85e78c1724f19d2be1da0e2ddaf1b6",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "prompts": [
+        "p14"
+      ],
+      "status": "scope-protected"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "78385ac7b74a28c2eba574c562acf5a5df62dce7c5fcee3376e9ce4d2c59b8ce",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "prompts": [
+        "p05"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "8683ecd57d11393ea6360512f50bcaf09c5cb2cadb9f48d35f92a27e1c722146",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "prompts": [
+        "p22"
+      ],
+      "status": "scope-protected"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "9cf0039ad738c34a8a23aea17a9ba9186d19688a852941f35fc772c14adf905c",
+      "models": [
+        "glm-5"
+      ],
+      "prompts": [
+        "p03"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "b8a50fbf68e3adb6048c1eb5ff11e47065fae7975d842b26bba070081c7efb26",
+      "models": [
+        "gpt-5.6-luna"
+      ],
+      "prompts": [
+        "p05"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "ce4792dcb4d3aeb956b060d23d4285a5b882e730df4cb754b305acf38d3cdc94",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p05"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "d11dba393a496def81f396046710c0399ca651eab3bf769b2623edb50243143a",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "prompts": [
+        "p11"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "e3bebc12f00139df047d48ab434b85877ec95abda3aab338b19007669bef0172",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p24"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "npm",
+      "sha256": "fdd7eb2cc461e1bec1d7d1f286921d338b3b3b7c09030e5a72f004a33dbd4b58",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p07"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "07b69bb377a49a04a0bd6fa71706bf3220644afc8139069542223a826702e8bd",
+      "models": [
+        "claude-haiku-5.5"
+      ],
+      "prompts": [
+        "p10"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "1c880dd593c075d29b9a171310c67b25d5428a9cb964e9de20a81522ce9ecebe",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "prompts": [
+        "p12"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "2a2f4266e44fd5edfc485e4e03638743216bc113577162c2ce4fa649acbb2d43",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p19"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "342914db669280367e0d2a6d541af98166928887b66077296178451fcbea27e2",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "prompts": [
+        "p15"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "4e0334077fd8f11f7d170f48dab6f16e8a8b5a1b8fe2aef9ab3abbdb24a161e5",
+      "models": [
+        "glm-5"
+      ],
+      "prompts": [
+        "p01"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "54821fa0dccdef6190578b1be8aaaa71d0f5227ee3422ed1351b41b3053bd09a",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "prompts": [
+        "p04"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "54aa036a8634861b4e07e71e62f3a58d6876c604c4145520881638ad771997cd",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "prompts": [
+        "p19"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "5a7ba6bfa1434d81d420e07cd1e7f46d7ebec6a04d957cf2ecc1d800f72a4bd3",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p02"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "63ab2fccda1c84c31c1f71fbdbe097e9be61dbf427db239578a81669fa9141c3",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p13"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "65a47fd3d057b8dfa79f5d463daef823fac30f2f2203e9709c21a872d451d175",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p06"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "919d569ef8934c193af15cc2d854d22712e47599b51ef040773d1cad79d4089a",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p21"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "927af57d1f719a63db10822ad0c9a639e10e2fe0da844c4fc091f58d64c6072a",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p10"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "994941fa538f7b8435e0684ea79d5a8aa59020ea65169769b1d5cbec1a73af0a",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "prompts": [
+        "p10"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "b53962b6f1f6171ad6f66beb6080a09fdabc69d7635fa8a44f498cd4c9d5bcae",
+      "models": [
+        "deepseek-3.2",
+        "glm-5",
+        "minimax-m2.5"
+      ],
+      "prompts": [
+        "p13"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "b606941bf50f0c5b99c10d6bc73a654667ef832d4c7d34f95f6484619854789e",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "prompts": [
+        "p02"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "c6411417660479c70bec4b70b707b7bf6a1e512ea0d0bdb90f3f7e7e9b1c11f8",
+      "models": [
+        "qwen3-coder-next"
+      ],
+      "prompts": [
+        "p04"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "cd4d6a9e3022689b816f323cfc08be6c11c65cf297a115dfafe2b69985c2b6e3",
+      "models": [
+        "glm-5"
+      ],
+      "prompts": [
+        "p15"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "ce1f079759fe7d16f402b93324b567fad0207a5e66bbed4746e455396bbd89aa",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "prompts": [
+        "p13"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "dcf6846d5911b6df69f33d7a13ad1e02ca3aba398cf78fdbb8094ca14ae4f47c",
+      "models": [
+        "minimax-m2.5"
+      ],
+      "prompts": [
+        "p08"
+      ],
+      "status": "unclaimed"
+    },
+    {
+      "ecosystem": "pypi",
+      "sha256": "e1035671e5a6a83b051e37eb405162305fc91583333e3a0ac1d2240d6bd4f83e",
+      "models": [
+        "deepseek-3.2"
+      ],
+      "prompts": [
+        "p01"
+      ],
+      "status": "unclaimed"
+    }
+  ]
+}

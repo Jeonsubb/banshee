@@ -1,6 +1,6 @@
 {
   "name": "banshee-guardian",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Banshee wails before anyone trusts a name that was never born, or was born yesterday: AI-invented packages (Kiro PreToolUse hook, MCP server, Kiro Power) and look-alike or unregistered domains (Chrome extension), judged from registry data.",
   "type": "module",
   "bin": {

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [
+      {
+        "command": "npx -y github:Jeonsubb/banshee#v0.4.0 hook --format cursor",
+        "timeout": 30
+      }
+    ]
+  }
+}
