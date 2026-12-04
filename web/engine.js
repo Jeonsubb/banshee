@@ -28,6 +28,7 @@ export const OFFLINE_FIXTURES = {
   'npm:create-react-app': F({ created: '2016-07-17T14:18:51.006Z', versions: 105, latest: '5.1.0', description: 'Create React apps with no build configuration.', weeklyDownloads: 34920 }),
   'npm:arangojs': F({ created: '2014-03-11T00:00:00.000Z', versions: 150, latest: '10.1.2', description: 'The official ArangoDB JavaScript driver.', weeklyDownloads: 90000 }),
   'npm:@notionhq/client': F({ created: '2021-05-12T00:00:00.000Z', versions: 60, latest: '5.0.0', description: 'A simple and easy to use client for the Notion API', weeklyDownloads: 900000 }),
+  'web:cjlogistics.com': F({ created: '2004-03-02T00:00:00Z' }),
   'pypi:pyhwp': F({ created: '2012-05-25T07:55:58.575Z', versions: 21, latest: '0.1b15', description: 'hwp file format parser' }),
 };
 
@@ -38,7 +39,11 @@ export async function getRegistry() {
     if (OFFLINE && core.createFixtureRegistry) {
       const fixture = core.createFixtureRegistry(OFFLINE_FIXTURES);
       // small artificial latency so the meter still hunts on camera (driven by setTimeout → vclock-safe)
-      registry = { lookup: (eco, name) => new Promise((r) => setTimeout(() => r(fixture.lookup(eco, name)), 320)) };
+      const later = (v) => new Promise((r) => setTimeout(() => r(v), 320));
+      registry = {
+        lookup: (eco, name) => later(fixture.lookup(eco, name)),
+        lookupDomain: (d) => later(fixture.lookupDomain ? fixture.lookupDomain(d) : fixture.lookup('web', d)),
+      };
     } else {
       registry = core.createRegistry({ fetch: window.fetch.bind(window), timeoutMs: 4000 });
     }
@@ -86,15 +91,38 @@ const SIGNAL_TEXT = {
   DEPRECATED: 'deprecated',
   UNREACHABLE: 'registry unreachable',
   PRIVATE_INDEX: 'private index, cannot verify',
+  // links
+  OFFICIAL: 'official site',
+  TOP_DOMAIN: 'well-known site',
+  UNREGISTERED: 'nobody owns this domain',
+  YOUNG: 'registered this year',
+  BRAND_IN_NAME: 'uses a brand it does not own',
+  TEXT_MISMATCH: 'link text points elsewhere',
+  RISKY_TLD: 'abuse-heavy ending',
+  PUNYCODE: 'look-alike characters',
+  IP_HOST: 'raw IP address',
+  SHORTENER: 'destination hidden',
+  SHARED_HOST_BRAND: 'brand on free hosting',
+  UNPARSABLE: 'not a web address',
 };
 
+const DETAIL_ONLY = new Set(['BRAND_IN_NAME', 'TEXT_MISMATCH', 'RISKY_TLD', 'LOOKALIKE', 'UNREGISTERED', 'SHARED_HOST_BRAND', 'PUNYCODE', 'IP_HOST', 'NEWBORN', 'YOUNG', 'OFFICIAL']);
 export function signalText(sig) {
+  if (DETAIL_ONLY.has(sig?.id) && sig?.detail) return String(sig.detail);
   const base = SIGNAL_TEXT[sig?.id] ?? String(sig?.id ?? '').toLowerCase();
   const detail = sig?.detail ? String(sig.detail) : '';
   if (!detail) return base;
   if (sig.id === 'KNOWN_SLOPSQUAT') return base;
   return `${base}: ${detail}`;
 }
+
+export const WEB_BLURB = {
+  ALIVE: 'real, established site',
+  UNKNOWN: 'could not verify',
+  RESTLESS: 'be careful',
+  POSSESSED: 'impersonation',
+  PHANTOM: 'unregistered look-alike',
+};
 
 export const VERDICT_BLURB = {
   ALIVE: 'real, established',

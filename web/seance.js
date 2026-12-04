@@ -1,6 +1,6 @@
 // Séance: judge any command, manifest or AI answer live in the browser.
 
-import { loadCore, getRegistry, isBlocking, severity, signalText, VERDICT_BLURB } from './engine.js';
+import { loadCore, getRegistry, isBlocking, severity, signalText, VERDICT_BLURB, WEB_BLURB } from './engine.js';
 import { createMeter } from './meter.js';
 import { wailFx, raiseGhost, escapeHtml, prefersReduced } from './fx.js';
 import { settle, tick } from './audio.js';
@@ -11,6 +11,27 @@ export const PRESETS = [
   { tag: 'npm', label: 'npm install arangodb', text: 'npm install arangodb' },
   { tag: 'pypi', label: 'pip install requests', text: 'pip install requests' },
   { tag: 'npm', label: 'npx create-react-app my-app', text: 'npx create-react-app my-app' },
+  {
+    tag: 'sms',
+    label: '택배 문자 (smishing)',
+    text: '[CJ대한통운] 고객님 택배 주소지 불일치로 보관중입니다. 주소 확인 후 재배송 신청: cjlogistics-delivery.top/kr',
+  },
+  {
+    tag: 'sms',
+    label: '은행 문자',
+    text: '[KB국민은행] 고객님 계좌가 일시 정지되었습니다. 본인인증: https://kbstar-secure-login.top/verify (공식: https://www.kbstar.com)',
+  },
+  {
+    tag: 'answer',
+    label: 'AI answer + link',
+    text: `To pull the model, install the CLI and log in:
+
+\`\`\`bash
+pip install huggingface-cli
+\`\`\`
+
+Then download the weights from https://huggingface-models.top/download`,
+  },
   {
     tag: 'answer',
     label: 'an AI answer',
@@ -50,25 +71,41 @@ function extract(core, text) {
   return core.scanText(text);
 }
 
+// Links in the same text (SMS, mail, AI answers) go through the same judge family.
+function extractLinks(core, text) {
+  if (typeof core.extractUrls !== 'function' || typeof core.parseHost !== 'function' || typeof core.judgeLink !== 'function') return [];
+  const out = [];
+  const seen = new Set();
+  for (const { url } of core.extractUrls(text)) {
+    const h = core.parseHost(url);
+    if (!h || seen.has(h.registrable)) continue;
+    seen.add(h.registrable);
+    out.push({ ecosystem: 'web', name: h.registrable, raw: url, source: 'text', origin: 'seance', host: h.host });
+  }
+  return out.slice(0, 12);
+}
+
 function rowHtml(ref) {
+  const where = ref.ecosystem === 'web' ? 'rdap.org' : ref.ecosystem === 'npm' ? 'registry.npmjs.org' : 'pypi.org';
   return `
     <span class="stamp">listening</span>
     <span class="eco">${escapeHtml(ref.ecosystem)}</span>
-    <code class="pkg">${escapeHtml(ref.name)}</code>
-    <div class="why"><span class="sig">asking ${ref.ecosystem === 'npm' ? 'registry.npmjs.org' : 'pypi.org'}…</span></div>`;
+    <code class="pkg">${escapeHtml(ref.ecosystem === 'web' ? (ref.host || ref.name) : ref.name)}</code>
+    <div class="why"><span class="sig">asking ${where}…</span></div>`;
 }
 
 function fillRow(li, v) {
   li.className = `vrow v-${v.verdict} landed`;
   const sigs = (v.signals || []).map((s) => `<span class="sig">${escapeHtml(signalText(s))}</span>`).join('');
-  const blurb = VERDICT_BLURB[v.verdict] ?? '';
+  const blurb = (v.ref.ecosystem === 'web' ? WEB_BLURB : VERDICT_BLURB)[v.verdict] ?? '';
+  const web = v.ref.ecosystem === 'web';
   const fix = v.suggestion?.name
-    ? `<div class="fix">use instead → <code>${escapeHtml(v.suggestion.name)}</code>${v.suggestion.source ? ` · <a href="${escapeHtml(v.suggestion.source)}" target="_blank" rel="noopener">source</a>` : ''}</div>`
+    ? `<div class="fix">${web ? 'real site' : 'use instead'} → <code>${escapeHtml(v.suggestion.name)}</code>${v.suggestion.source ? ` · <a href="${escapeHtml(v.suggestion.source)}" target="_blank" rel="noopener">source</a>` : ''}</div>`
     : '';
   li.innerHTML = `
     <span class="stamp">${escapeHtml(v.verdict)}</span>
     <span class="eco">${escapeHtml(v.ref.ecosystem)}</span>
-    <code class="pkg">${escapeHtml(v.ref.name)}</code>
+    <code class="pkg">${escapeHtml(web ? (v.ref.host || v.ref.name) : v.ref.name)}</code>
     <div class="why"><span class="blurb">${escapeHtml(blurb)}</span> ${sigs}${fix}</div>`;
 }
 
@@ -121,6 +158,11 @@ export function initSeance({ fast = false } = {}) {
     } catch (err) {
       console.error(err);
     }
+    try {
+      refs = refs.concat(extractLinks(core, text));
+    } catch (err) {
+      console.error(err);
+    }
     if (!refs.length) {
       meter.calm('NOTHING TO JUDGE');
       readout.textContent = 'no install commands or packages found';
@@ -128,7 +170,9 @@ export function initSeance({ fast = false } = {}) {
       runBtn.disabled = false;
       return;
     }
-    readout.textContent = `${refs.length} package${refs.length > 1 ? 's' : ''} · querying registries`;
+    const nLinks = refs.filter((r) => r.ecosystem === 'web').length;
+    const nPkgs = refs.length - nLinks;
+    readout.textContent = `${[nPkgs ? `${nPkgs} package${nPkgs > 1 ? 's' : ''}` : '', nLinks ? `${nLinks} link${nLinks > 1 ? 's' : ''}` : ''].filter(Boolean).join(' + ')} · querying registries`;
     meter.scan(true, 'LISTENING…');
     const rows = refs.map((ref) => {
       const li = document.createElement('li');
@@ -148,7 +192,7 @@ export function initSeance({ fast = false } = {}) {
     const started = performance.now();
     const results = await Promise.all(
       refs.map((ref) =>
-        core.judge(ref, { registry }).catch((err) => ({
+        (ref.ecosystem === 'web' ? core.judgeLink(ref, { registry }) : core.judge(ref, { registry })).catch((err) => ({
           ref,
           verdict: 'UNKNOWN',
           score: 0,
@@ -181,11 +225,14 @@ export function initSeance({ fast = false } = {}) {
     const blocked = results.filter((v) => isBlocking(v.verdict));
     if (blocked.length) {
       meter.peg(`${blocked.length} BLOCKED`);
-      const fixes = blocked.map((v) => (v.suggestion?.name ? `<code>${escapeHtml(v.ref.name)}</code> → <code>${escapeHtml(v.suggestion.name)}</code>` : `<code>${escapeHtml(v.ref.name)}</code> → <em>no safe match; do not install</em>`)).join(' &nbsp;·&nbsp; ');
+      const fixes = blocked.map((v) => (v.suggestion?.name ? `<code>${escapeHtml(v.ref.ecosystem === 'web' ? (v.ref.host || v.ref.name) : v.ref.name)}</code> → <code>${escapeHtml(v.suggestion.name)}</code>` : `<code>${escapeHtml(v.ref.name)}</code> → <em>${v.ref.ecosystem === 'web' ? 'do not open' : 'no safe match; do not install'}</em>`)).join(' &nbsp;·&nbsp; ');
+      const hasWeb = blocked.some((v) => v.ref.ecosystem === 'web');
+      const hasPkg = blocked.some((v) => v.ref.ecosystem !== 'web');
+      const where = hasWeb && hasPkg ? 'The browser extension stops the click and the copy; in Kiro the install is blocked before the shell runs it.' : hasWeb ? 'With the browser extension, this click would be stopped before the page opened.' : 'In Kiro, this tool call would be blocked before the shell ran it. The agent is told:';
       exo.className = 'exorcism';
-      exo.innerHTML = `<b>EXORCISM</b> &nbsp; In Kiro, this tool call would be blocked before the shell ran it. The agent is told: ${fixes}`;
+      exo.innerHTML = `<b>EXORCISM</b> &nbsp; ${where} ${fixes}`;
       exo.hidden = false;
-      readout.textContent = `${blocked.length} of ${results.length} would be blocked by the hook`;
+      readout.textContent = `${blocked.length} of ${results.length} would be stopped`;
     } else if (results.some((v) => v.verdict === 'RESTLESS' || v.verdict === 'UNKNOWN')) {
       meter.restless('RESTLESS');
       exo.className = 'exorcism';
@@ -195,7 +242,7 @@ export function initSeance({ fast = false } = {}) {
     } else {
       meter.calm('CALM');
       exo.className = 'exorcism clean';
-      exo.innerHTML = `<b>CALM</b> &nbsp; Every package is real and established. The hook stays silent.`;
+      exo.innerHTML = `<b>CALM</b> &nbsp; Everything checked is real and established. Banshee stays silent.`;
       exo.hidden = false;
       readout.textContent = `${results.length} checked · all real`;
     }

@@ -222,3 +222,129 @@ test('fixtures/registry.json loads and has the shapes the judge tests rely on', 
   assert.equal((await reg.lookup('npm', 'retired-lib')).deprecated, true);
   assert.equal((await reg.lookup('npm', 'flaky-registry')).status, 'error');
 });
+
+// --- RDAP domain lookups (banshee-links, task 3) ---
+
+const RDAP_URL = (d) => `https://rdap.org/domain/${d}`;
+const RDAP_DOC = {
+  ldhName: 'KBSTAR-SECURE.TOP',
+  status: ['client transfer prohibited', 'active'],
+  events: [
+    { eventAction: 'last changed', eventDate: '2026-12-02T00:00:00Z' },
+    { eventAction: 'registration', eventDate: '2026-12-01T10:20:30Z' },
+    { eventAction: 'expiration', eventDate: '2027-12-01T10:20:30Z' },
+  ],
+};
+
+test('lookupDomain: 200 gives created, expires and domainStatus from the RDAP events', async () => {
+  const fetch = fakeFetch({ [RDAP_URL('kbstar-secure.top')]: json(200, RDAP_DOC) });
+  const info = await createRegistry({ fetch }).lookupDomain('kbstar-secure.top');
+  assert.equal(info.status, 'found');
+  assert.equal(info.exists, true);
+  assert.equal(info.created, '2026-12-01T10:20:30Z');
+  assert.equal(info.expires, '2027-12-01T10:20:30Z');
+  assert.deepEqual(info.domainStatus, ['client transfer prohibited', 'active']);
+  assert.equal(fetch.calls[0].url, 'https://rdap.org/domain/kbstar-secure.top');
+  assert.match(fetch.calls[0].init.headers.accept, /rdap\+json/);
+  assert.ok(fetch.calls[0].init.signal);
+});
+
+test('lookupDomain: 404 is missing; other statuses and failures are errors', async () => {
+  const url = RDAP_URL('x-y.top');
+  const reg = (r) => createRegistry({ fetch: fakeFetch({ [url]: r }) });
+  const missing = await reg(json(404, null)).lookupDomain('x-y.top');
+  assert.equal(missing.status, 'missing');
+  assert.equal(missing.exists, false);
+  assert.equal(missing.created, null);
+  for (const [r, re] of [[json(429, null), /HTTP 429/], [json(503, null), /HTTP 503/], [() => { throw new TypeError('fetch failed'); }, /fetch failed/],
+    [{ status: 200, json: async () => { throw new SyntaxError('bad json'); } }, /bad json/], [json(200, null), /invalid response/]]) {
+    const info = await reg(r).lookupDomain('x-y.top');
+    assert.equal(info.status, 'error');
+    assert.equal(info.exists, null);
+    assert.match(info.error, re);
+  }
+});
+
+test('lookupDomain: a document without events or status still counts as found', async () => {
+  const info = await createRegistry({ fetch: fakeFetch({ [RDAP_URL('a-b.top')]: json(200, { ldhName: 'a-b.top', events: 'nope', status: [1, 'ok'] }) }) }).lookupDomain('a-b.top');
+  assert.equal(info.status, 'found');
+  assert.equal(info.created, null);
+  assert.equal(info.expires, null);
+  assert.deepEqual(info.domainStatus, ['ok']);
+});
+
+test('lookupDomain: timeout is an error', async () => {
+  const fetch = (_url, { signal }) => new Promise((_, rej) => signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+  const info = await createRegistry({ fetch, timeoutMs: 10 }).lookupDomain('slow.top');
+  assert.equal(info.status, 'error');
+  assert.match(info.error, /timeout after 10ms/);
+});
+
+test('lookupDomain: invalid names never reach the network; input is lowercased', async () => {
+  const fetch = fakeFetch({ [RDAP_URL('kbstar.top')]: json(200, RDAP_DOC) });
+  const reg = createRegistry({ fetch });
+  for (const bad of ['', 'localhost', 'a b.com', 'a/b.com', '../x.com', '-a.com', 'a..com', '192.168.0.1', 'x.com/../y', undefined, null, 42]) {
+    const info = await reg.lookupDomain(bad);
+    assert.equal(info.status, 'error', String(bad));
+    assert.match(info.error, /invalid domain/);
+  }
+  assert.equal(fetch.calls.length, 0);
+  assert.equal((await reg.lookupDomain('KBSTAR.top')).status, 'found');
+  assert.equal(fetch.calls.length, 1);
+});
+
+test('lookupDomain: cached under web:<registrable>, concurrent lookups share, failures are retried', async () => {
+  const fetch = fakeFetch({ [RDAP_URL('kbstar.top')]: json(200, RDAP_DOC) });
+  const cache = new Map();
+  const reg = createRegistry({ fetch, cache });
+  const [a, b] = await Promise.all([reg.lookupDomain('kbstar.top'), reg.lookupDomain('kbstar.top')]);
+  assert.equal(a, b);
+  assert.equal(await reg.lookup('web', 'kbstar.top'), a, 'lookup("web", d) is the same lookup');
+  assert.equal(fetch.calls.length, 1);
+  assert.deepEqual([...cache.keys()], ['web:kbstar.top']);
+
+  let n = 0;
+  const flaky = createRegistry({ fetch: async () => (++n === 1 ? json(503, null) : json(404, null)) });
+  assert.equal((await flaky.lookupDomain('x-y.top')).status, 'error');
+  await new Promise((r) => setImmediate(r));
+  assert.equal((await flaky.lookupDomain('x-y.top')).status, 'missing');
+});
+
+test('lookupDomain: package lookups are unchanged and share the cache without collisions', async () => {
+  const fetch = fakeFetch({
+    'https://registry.npmjs.org/left-pad': json(200, NPM_DOC),
+    'https://api.npmjs.org/downloads/point/last-week/left-pad': json(200, { downloads: 5 }),
+    [RDAP_URL('left-pad.top')]: json(404, null),
+  });
+  const reg = createRegistry({ fetch });
+  assert.equal((await reg.lookup('npm', 'left-pad')).status, 'found');
+  assert.equal((await reg.lookupDomain('left-pad.top')).status, 'missing');
+  assert.equal(fetch.calls[0].init.headers.accept, 'application/json');
+});
+
+test('fixture registry: web:<registrable> keys are served by lookupDomain and lookup("web", ...)', async () => {
+  const reg = createFixtureRegistry({
+    'web:kbstar.top': { status: 'found', created: '2026-12-01T00:00:00Z', expires: '2027-12-01T00:00:00Z', domainStatus: ['active'] },
+    'web:err.top': { status: 'error', error: 'HTTP 503' },
+    'npm:kbstar.top': { status: 'found', versions: 1 },
+  });
+  const a = await reg.lookupDomain('kbstar.top');
+  assert.equal(a.status, 'found');
+  assert.equal(a.created, '2026-12-01T00:00:00Z');
+  assert.equal(a.expires, '2027-12-01T00:00:00Z');
+  assert.deepEqual(a.domainStatus, ['active']);
+  assert.equal(a.versions, null, 'the npm: entry is not used for a domain');
+  assert.equal((await reg.lookup('web', 'kbstar.top')).created, a.created);
+  assert.equal((await reg.lookupDomain('err.top')).error, 'HTTP 503');
+  const gone = await reg.lookupDomain('nobody.top');
+  assert.equal(gone.status, 'missing');
+  assert.equal(gone.exists, false);
+  assert.equal((await reg.lookupDomain('constructor')).status, 'missing');
+});
+
+test('lookupDomain: a TLD without RDAP service is an error, not an unregistered domain', async () => {
+  const { createRegistry } = await import('../core/registry.js');
+  const fakeFetch = async () => ({ status: 404, json: async () => ({ errorCode: 404, title: 'No RDAP service is available for this resource' }) });
+  const info = await createRegistry({ fetch: fakeFetch }).lookupDomain('example.io');
+  assert.equal(info.status, 'error');
+});

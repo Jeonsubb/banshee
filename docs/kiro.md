@@ -1,6 +1,6 @@
 # How Banshee was built with Kiro
 
-Banshee is a guard for Kiro agents, built by Kiro agents, and it guarded them while they built it.
+Banshee is a guard for Kiro agents, built by Kiro agents, and it guarded them while they built it. v0.2 took the same engine to people (links in mail and texts, packages in AI chat answers) through a second Kiro spec.
 
 ## 1. Design first: Google's Elephant-Goldfish Model inside a Kiro spec
 
@@ -48,6 +48,17 @@ The spec asks for properties wherever a law exists: Damerau-Levenshtein symmetry
 
 We used Kiro's own model menu to measure the problem. [`census/run.mjs`](../census/run.mjs) asked six models available in Kiro (Qwen3 Coder Next, Claude Haiku 5.5, DeepSeek V3.2, MiniMax M2.5, GLM-5, GPT-5.6 Luna) the same 24 developer questions through `kiro-cli chat --no-interactive --trust-tools=` from an empty workspace, and [`census/analyze.mjs`](../census/analyze.mjs) ran every answer through Banshee itself. The cheap models (0.05x-0.6x credit multipliers) made 144 calls affordable.
 
-## 8. What we would do differently
+## 8. v0.2: a second spec for people
 
-Kiro Web runs PreToolUse hooks too, but we only tested the IDE-compatible hook format through Kiro CLI. A PATH shim would catch installs hidden inside scripts, which the command parser cannot see.
+The question that started v0.2: the same trick (a name that was never registered, or registered yesterday) hits people through links in texts and mails, and through commands they copy out of AI chats. Instead of a new product we wrote a second Kiro spec, [`.kiro/specs/banshee-links/`](../.kiro/specs/banshee-links/), against the same rules in `.kiro/steering/` (isomorphic `core/`, verdicts never from a model, injected `fetch` and `now`):
+
+- `requirements.md` in EARS form, `design.md` as a contract: `core/domains.js` (host parsing, multi-label suffixes like `co.kr`, URL extraction from SMS text), `core/brands.js` (46 official brand domains and distinctive keywords), `core/popular/domains.js` (Tranco top 50k), `lookupDomain` over RDAP in `core/registry.js`, and the scorer in `core/links.js`. The design cites why domain age cannot be the only signal.
+- Kiro CLI implemented tasks 1-4 headlessly (log: [`docs/kiro-sessions/links.log`](kiro-sessions/links.log)), with the property-based tests the spec asks for (host parsing never throws, link verdicts are monotone in the score).
+- The `tests-on-core-save` hook kept the suite green while the engine grew from 211 to 280 tests.
+- The Chrome extension (`extension/`) and the website changes were built outside the spec on top of the engine; `scripts/build-extension.mjs` copies `core/` into the extension and a test fails if the copy drifts.
+
+Two bugs only showed up against the live RDAP service, not in fixtures: rdap.org answers 404 both for "not registered" and for "no RDAP server for this TLD" (for example `.io`), so the second case now counts as an error, not as PHANTOM; and rdap.org refused Node's default fetch with 403, so the Node side now sends a User-Agent.
+
+## 9. What we would do differently
+
+Kiro Web runs PreToolUse hooks too, but we only tested the IDE-compatible hook format through Kiro CLI. A PATH shim would catch installs hidden inside scripts, which the command parser cannot see. For v0.2 we did not rerun the three Goldfish reviews on the links design because of time; that is the first thing to do before a Chrome Web Store release.

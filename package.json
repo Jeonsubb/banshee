@@ -1,7 +1,7 @@
 {
   "name": "banshee-guardian",
-  "version": "0.1.0",
-  "description": "Banshee wails before an AI coding agent installs a package that should not exist. Kiro PreToolUse hook, MCP server, and Kiro Power against slopsquatting.",
+  "version": "0.2.0",
+  "description": "Banshee wails before anyone trusts a name that was never born, or was born yesterday: AI-invented packages (Kiro PreToolUse hook, MCP server, Kiro Power) and look-alike or unregistered domains (Chrome extension), judged from registry data.",
   "type": "module",
   "bin": {
     "banshee": "bin/banshee.js"

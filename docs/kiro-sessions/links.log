@@ -1,0 +1,178 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now registry additions.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Signal order differs from my test's expectation; the code order (mismatch first) is the intended one.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] Run Command
+[tool] status: Pending
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Tasks 1 to 4 are done and marked `[x]` in `tasks.md`. Final `npm test`: 279 tests, 279 pass, 0 fail, 0 skipped.
+
+I ran `npm test` after each task. The count includes `test/extension.test.js`, which belongs to someone else (see the last bullet). I added `core/domains.js`, `core/brands.js`, `core/links.js`, `scripts/build-domains.mjs` and the generated `core/popular/domains.js`. I also changed `core/registry.js`, `core/messages.js` and `core/index.js`. The new tests are `test/domains.test.js`, `test/brands.test.js` and `test/links.test.js`, plus an extended `test/registry.test.js`. `core/judge.js` and `core/names.js` are untouched, and `core/` has no `node:` imports.
+
+Where I departed from or filled in `design.md`:
+- **Brand domains:** I dropped `0404.go.kr` because I couldn't confirm who owns it. I replaced `logen.co.kr` with `ilogen.com`, which I'm sure is 로젠택배's site. That gives 46 brands.
+- **Top-domain list:** the Tranco file has 50,000 lines, but one (`_wildcard_.ph`) is invalid. The builder skips it and strips `www.` (so `www.gov.uk` becomes `gov.uk`), which leaves 49,999 entries.
+- **Suffixes `MULTI_SUFFIXES` doesn't list:** the top-domain check also tries the last three labels, so `google.co.id` counts as a top domain.
+- **`gov.uk` and similar:** `parseHost` treats a host that is exactly a two-label suffix as its own registrable domain.
+- **Shared hosts:** these skip the official-brand shortcut, so `sites.google.com/view/kbstar-login` is judged as user content, not as official Google.
+- **Official links with mismatched text:** an official-domain link whose text shows another domain also gets `TEXT_MISMATCH`, not just top-domain links.
+- **Lookalike matching:** edit-distance matching needs labels of at least 5 letters, and the same name under another TLD needs at least 4. Brand keywords shorter than 5 letters match only as whole tokens. This avoids false positives on short generic names.
+- **Fail open on registry errors:** a link with no other evidence and an unreachable RDAP gets UNKNOWN, not ALIVE. A link with a score of 1 or more keeps its verdict.
+- **Anchors in `inspectLinks`:** it skips anchors whose `href` isn't an http(s) link, such as `mailto:` or `#top`.
+- **Risk to know about:** `rdap.org` returns 404 for TLDs with no RDAP service, and the contract maps 404 to "unregistered". A brand-like domain under such a TLD could be reported PHANTOM wrongly.
+- **Not mine, left alone:** the workspace already had changes in `web/` and an untracked `extension/` with `test/extension.test.js`. I didn't touch them. That test checks that `extension/core` matches `core/`. It failed twice while I edited `core/`, then passed once the extension side re-synced. Check it again if `core/` changes before that code is committed.

@@ -11,6 +11,10 @@ export * from './popular/index.js';
 export * from './registry.js';
 export * from './judge.js';
 export * from './messages.js';
+export * from './domains.js';
+export * from './brands.js';
+export * from './popular/domains.js';
+export * from './links.js';
 
 /**
  * @typedef {{ registry?: { lookup(eco: 'npm'|'pypi', name: string): Promise<import('./registry.js').RegistryInfo> },
