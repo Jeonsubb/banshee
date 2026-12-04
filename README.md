@@ -22,7 +22,7 @@ Scanners look at your lockfile after the install, and blocklists learn about a d
 | People | Chrome extension ([`extension/`](extension/)) | links in mail and web pages; package names in AI chat answers (ChatGPT, Claude, Gemini) before you copy them |
 | Anyone | [Banshee Watch](https://jeonsubb.github.io/banshee/) website | paste a text, a mail, or an AI answer into the Seance |
 
-**Live site:** https://jeonsubb.github.io/banshee/ · **Demo video:** https://youtu.be/o5V3jWCj_dE
+**Live site:** https://jeonsubb.github.io/banshee/ · **Demo video:** https://youtu.be/Y_GfLACeKFA
 
 ## For agents: the Kiro hook
 
