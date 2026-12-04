@@ -1,0 +1,37 @@
+{
+  "name": "goldfish-critic",
+  "description": "Fresh-context Design Critic (Elephant-Goldfish Model). Read-only review of a Kiro spec before implementation.",
+  "prompt": "file://./prompts/goldfish-critic.md",
+  "mcpServers": {},
+  "tools": [
+    "fs_read"
+  ],
+  "toolAliases": {},
+  "allowedTools": [
+    "fs_read"
+  ],
+  "resources": [
+    "file://.kiro/steering/product.md",
+    "file://.kiro/steering/tech.md",
+    "file://.kiro/steering/structure.md"
+  ],
+  "toolsSettings": {},
+  "includeMcpJson": false,
+  "model": null,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "match": [
+          "./**"
+        ],
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:a491e259057c3401142cdb4355e2c5f8503003bce444a444fe1ffe204c5d33bd",
+    "source": "sha256:dc16e641ae2f3143235e0b16287fe30f14fd8fc9c4e9781d97f3d748d0c71a92"
+  }
+}

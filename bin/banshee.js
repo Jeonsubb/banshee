@@ -8,30 +8,37 @@ import {
   inspectCommand,
   inspectManifest,
   inspectText,
+  inspectTextLinks,
+  extractCommandUrls,
+  groupCommandUrls,
+  judgeCommandGroups,
+  classifyLinkBlocking,
+  reportedSignals,
   manifestKind,
   formatTable,
 } from '../core/index.js';
-import { loadConfig } from '../lib/config.js';
+import { loadConfig, dropAllowedUrls } from '../lib/config.js';
 import { createDiskCache, withDiskCache } from '../lib/disk-cache.js';
 import { runHook, defaultReadFile } from '../lib/hook.js';
 
 const HELP = `banshee: a guard against hallucinated and slopsquatted packages
 
 Usage:
-  banshee check <command...>   judge the packages an install command would pull in
+  banshee check <command...>   judge the packages and the links (curl | sh, git clone, pip install URL) a command would use
   banshee scan <file>          judge a manifest (package.json, requirements.txt, pyproject.toml) or any text file
-  banshee text                 judge install commands found in text on stdin
+  banshee text                 judge install commands and links found in text on stdin
   banshee hook                 Kiro PreToolUse hook: reads the payload on stdin, exits 2 to block
   banshee watch                local server for the Banshee Watch web app
-  banshee mcp                  stdio MCP server (tools: inspect_packages, scan_text)
+  banshee mcp                  stdio MCP server (tools: inspect_packages, scan_text, inspect_links)
 
 Options:
-  --json         print verdicts as JSON
+  --json         print verdicts as JSON (check, text: { "packages": [...], "links": [...] })
   --port N       watch: port (default 4666)
   --host H       watch: host (default 127.0.0.1)
   --help, -h     show this help
 
-Exit codes: 0 ok or warning, 2 blocked (PHANTOM or POSSESSED found), 1 usage error.
+Exit codes: 0 ok or warning, 2 blocked (a PHANTOM or POSSESSED package, or a link a command would run or clone that is
+PHANTOM, POSSESSED or dressed up as another site), 1 usage error. Links found by "text" never block.
 Environment: BANSHEE_REGISTRY_FIXTURE=<json file> uses a fixture registry (offline); BANSHEE_MODE=block|warn;
 BANSHEE_WATCH_URL, BANSHEE_TOKEN for the hook's event POST.
 `;
@@ -115,6 +122,25 @@ function readStdin({ idleMs, maxMs } = {}) {
 async function report(verdicts, json) {
   await write(process.stdout, (json ? JSON.stringify(verdicts, null, 2) : formatTable(verdicts)) + '\n');
   return verdicts.some((v) => v.verdict === 'PHANTOM' || v.verdict === 'POSSESSED') ? 2 : 0;
+}
+
+/**
+ * Print packages and links as a table or as `{ packages, links }`, and say whether anything blocks.
+ * A link entry in JSON is its verdict (`verdict`, `signals`, `suggestion`, ...) plus `name`, `kinds`, `urls` and `blocked`.
+ * @param {import('../core/judge.js').Verdict[]} verdicts
+ * @param {import('../core/links.js').LinkGroup[]} groups
+ * @param {{ json: boolean, blocked?: Set<any> }} opts `blocked` is the set of groups that block
+ * @returns {Promise<number>}
+ */
+async function reportWithLinks(verdicts, groups, { json, blocked = new Set() }) {
+  if (json) {
+    const links = groups.map((g) => ({ ...g.verdict, signals: reportedSignals(g.verdict), name: g.name, kinds: g.kinds, urls: g.urls.map((u) => u.url), blocked: blocked.has(g) }));
+    await write(process.stdout, JSON.stringify({ packages: verdicts, links }, null, 2) + '\n');
+  } else {
+    await write(process.stdout, formatTable(verdicts, groups) + '\n');
+  }
+  const packagesBlock = verdicts.some((v) => v.verdict === 'PHANTOM' || v.verdict === 'POSSESSED');
+  return packagesBlock || blocked.size > 0 ? 2 : 0;
 }
 
 /** @param {string} p */
@@ -272,10 +298,20 @@ async function main(argv) {
     }
     case 'check': {
       if (rest.length === 0) return usageError('check needs a command, for example: banshee check "npm install left-padd"');
+      const command = rest.join(' ');
+      // The same configuration as the hook: allow list for links, failClosed.
+      const config = loadConfig(process.cwd());
+      for (const w of config.warnings ?? []) await write(process.stderr, `banshee warning: ${w}\n`);
       const made = makeRegistry();
       try {
-        const verdicts = await inspectCommand(rest.join(' '), { registry: made.registry, readFile: readLocal, cwd: process.cwd() });
-        return await report(verdicts, json);
+        const now = Date.now();
+        const urls = dropAllowedUrls(extractCommandUrls(command), config.allow);
+        const [verdicts, groups] = await Promise.all([
+          inspectCommand(command, { registry: made.registry, readFile: readLocal, cwd: process.cwd(), now }),
+          judgeCommandGroups(groupCommandUrls(urls), { registry: made.registry, now }),
+        ]);
+        const blocked = new Set(classifyLinkBlocking(groups, config).block);
+        return await reportWithLinks(verdicts, groups, { json, blocked });
       } finally {
         made.flush();
       }
@@ -304,7 +340,10 @@ async function main(argv) {
       const text = await readStdin();
       const made = makeRegistry();
       try {
-        return await report(await inspectText(text, { registry: made.registry }), json);
+        const [verdicts, links] = await Promise.all([inspectText(text, { registry: made.registry }), inspectTextLinks({ text }, { registry: made.registry })]);
+        if (links.skipped) await write(process.stderr, `banshee: checked the first ${links.groups.length} links; ${links.skipped} more were not checked\n`);
+        // Links found in text have kind "text": they are shown, never blocked.
+        return await reportWithLinks(verdicts, links.groups, { json });
       } finally {
         made.flush();
       }

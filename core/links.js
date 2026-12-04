@@ -5,13 +5,16 @@ import { extractUrls, parseHost } from './domains.js';
 import { BRANDS, findBrandByDomain, brandKeywordsIn } from './brands.js';
 import { getTopDomains } from './popular/domains.js';
 import { createRegistry } from './registry.js';
+import { normalizeRemote, isLocalHost } from './command-urls.js';
 
 /** @typedef {import('./domains.js').ParsedHost} ParsedHost */
 /** @typedef {import('./brands.js').Brand} Brand */
 /** @typedef {import('./registry.js').RegistryInfo} RegistryInfo */
+/** @typedef {import('./command-urls.js').CommandUrl} CommandUrl */
+/** @typedef {import('./command-urls.js').UrlKind} UrlKind */
 /**
- * `text` is the visible anchor text when known.
- * @typedef {{ ecosystem: 'web', name: string, raw: string, source: 'link'|'text', origin: string, host?: string, text?: string }} LinkRef
+ * `text` is the visible anchor text when known. `kind` is set for links found in a shell command (`source: 'command'`).
+ * @typedef {{ ecosystem: 'web', name: string, raw: string, source: 'link'|'text'|'command', origin: string, host?: string, text?: string, kind?: UrlKind|'text' }} LinkRef
  */
 /** @typedef {{ id: string, detail: string }} LinkSignal */
 /**
@@ -138,6 +141,10 @@ function brandTargets() {
  */
 function findLookalike(label, registrable) {
   const mine = squash(label);
+  // A label with the brand's keyword as a whole word (`homebrew-sh`) is a brand name in a longer name, not a typo of it:
+  // BRAND_IN_NAME describes it better, so a nearby edit distance does not count for that brand.
+  const words = new Set(label.toLowerCase().split(/[^a-z]+/).filter(Boolean));
+  const named = new Set(brandKeywordsIn(label, registrable).filter((b) => b.keywords.some((k) => words.has(k))));
   /** @type {Brand|null} */
   let best = null;
   let bestDistance = Infinity;
@@ -146,7 +153,7 @@ function findLookalike(label, registrable) {
     let d = Infinity;
     if (mine === target) {
       if (target.length >= SAME_LABEL_MIN_LEN) d = 0;
-    } else if (target.length >= LOOKALIKE_MIN_LEN && mine.length >= LOOKALIKE_MIN_LEN) {
+    } else if (!named.has(brand) && target.length >= LOOKALIKE_MIN_LEN && mine.length >= LOOKALIKE_MIN_LEN) {
       const max = mine.length <= 6 ? 1 : 2;
       const dist = damerauLevenshtein(mine, target, max);
       if (dist <= max) d = dist;
@@ -393,4 +400,274 @@ export function inspectLinks(input, deps = {}) {
     }
   }
   return judgeLinks(refs, deps);
+}
+
+// ---------------------------------------------------------------------------
+// Links found in shell commands (design: .kiro/specs/banshee-agent-links, v2 items 5 and 6)
+
+/**
+ * One registrable domain (or one page on a shared host) that a command uses, with every URL that points at it.
+ * `name` is what messages show: the registrable domain, the full host on a shared host, or the URL when it has no host.
+ * `networked` is true when a URL has kind `exec`, `git` or `install`: only those are worth an RDAP lookup.
+ * @typedef {{ registrable: string, name: string, host: string, urls: CommandUrl[], kinds: UrlKind[], networked: boolean, ref: LinkRef }} LinkTarget
+ */
+/** A `LinkTarget` after judging. @typedef {LinkTarget & { verdict: LinkVerdict }} LinkGroup */
+
+/** From strongest to weakest. */
+const KIND_ORDER = ['exec', 'install', 'git', 'fetch', 'other', 'text'];
+/** Kinds whose content or code ends up on the machine. */
+const BLOCKING_KINDS = new Set(['exec', 'git', 'install']);
+/** On an `exec` link, RESTLESS with one of these signals is still a block: the link dresses up as something else or hides itself. */
+const EXEC_RESTLESS_SIGNALS = new Set(['TEXT_MISMATCH', 'PUNYCODE', 'LOOKALIKE', 'BRAND_IN_NAME', 'SHARED_HOST_BRAND', 'IP_HOST', 'SHORTENER']);
+/** URLs longer than this are judged by their host alone. */
+const MAX_RAW = 2000;
+
+/**
+ * The strongest of some kinds (`exec` over `install` over `git` over `fetch` over `other`).
+ * @param {Iterable<string>} kinds
+ * @returns {UrlKind|'text'|''}
+ */
+export function strongestKind(kinds) {
+  let best = -1;
+  for (const k of kinds) {
+    const i = KIND_ORDER.indexOf(k);
+    if (i >= 0 && (best < 0 || i < best)) best = i;
+  }
+  return best < 0 ? '' : /** @type {any} */ (KIND_ORDER[best]);
+}
+
+/**
+ * The `LinkRef` the judge needs for a URL found in a command. Git remotes (`git@host:o/r`, `ssh://`, `git+https://`) are
+ * judged as `https://<host>/`; the URL as written stays in `origin`.
+ * @param {CommandUrl} cu
+ * @returns {LinkRef}
+ */
+export function commandLinkRef(cu) {
+  const p = cu.unparsable ? null : parseHost(cu.host);
+  const remote = normalizeRemote(cu.url);
+  let raw = remote ?? cu.url;
+  if (p && raw.length > MAX_RAW) raw = `https://${p.host}/`;
+  return { ecosystem: 'web', name: p?.registrable ?? cu.url, raw, source: 'command', origin: cu.url, host: p?.host ?? '', kind: cu.kind };
+}
+
+/**
+ * Group the URLs of a command the way the judge dedupes links: one group per registrable domain, except that user content on a
+ * shared host (`*.vercel.app`) is one group per page, because the subdomain and path carry the brand name.
+ * A group is judged once, but blocks when any of its URLs has a blocking kind.
+ * @param {CommandUrl[]} urls
+ * @returns {LinkTarget[]}
+ */
+export function groupCommandUrls(urls) {
+  /** @type {Map<string, { urls: CommandUrl[], refs: LinkRef[] }>} */
+  const byKey = new Map();
+  for (const cu of urls ?? []) {
+    if (!cu || typeof cu.url !== 'string') continue;
+    const ref = commandLinkRef(cu);
+    const key = dedupeKey(ref);
+    const entry = byKey.get(key) ?? { urls: [], refs: [] };
+    entry.urls.push(cu);
+    entry.refs.push(ref);
+    byKey.set(key, entry);
+  }
+  /** @type {LinkTarget[]} */
+  const out = [];
+  for (const { urls: list, refs } of byKey.values()) {
+    const kinds = [.../** @type {Set<UrlKind>} */ (new Set(list.map((u) => u.kind)))].sort((a, b) => KIND_ORDER.indexOf(a) - KIND_ORDER.indexOf(b));
+    const ref = refs[list.findIndex((u) => u.kind === kinds[0])];
+    const p = parseHost(ref.raw);
+    const shared = p ? Boolean(matchHost(SHARED_HOSTS, p.host)) : false;
+    out.push({
+      registrable: p?.registrable ?? '',
+      name: p ? (shared ? p.host : p.registrable) : list[0].url.slice(0, 80),
+      host: p?.host ?? '',
+      urls: list,
+      kinds,
+      networked: kinds.some((k) => BLOCKING_KINDS.has(k)),
+      ref: { ...ref, kind: kinds[0] },
+    });
+  }
+  return out;
+}
+
+/** A registry that never answers: the same scorer then keeps only the static signals. */
+const OFFLINE_REGISTRY = {
+  lookupDomain: /** @returns {Promise<RegistryInfo>} */ async () => ({
+    status: 'error', exists: null, created: null, versions: null, latest: null, deprecated: false, description: null, weeklyDownloads: null, error: 'not checked',
+  }),
+};
+
+/**
+ * Judge a link without any network call: the official-domain, shortener, top-domain, shared-host and look-alike checks of `judgeLink`,
+ * with no RDAP lookup, so no NEWBORN, YOUNG or UNREGISTERED. For links that are only fetched or mentioned.
+ * A link with no static signal at all comes back ALIVE with the signal `NOT_CHECKED`, so it does not raise a warning.
+ * @param {LinkRef} ref
+ * @param {{ now?: number | (() => number) }} [deps]
+ * @returns {Promise<LinkVerdict>}
+ */
+export async function judgeLinkStatic(ref, { now = Date.now() } = {}) {
+  const v = await judgeLink(ref, { registry: OFFLINE_REGISTRY, now });
+  if (v.verdict === 'UNKNOWN' && v.score === 0 && v.signals.length === 1 && v.signals[0].id === 'UNREACHABLE') {
+    return { ...v, verdict: 'ALIVE', signals: [{ id: 'NOT_CHECKED', detail: 'no domain lookup for a link that is only fetched' }], registry: null };
+  }
+  return v;
+}
+
+/**
+ * The signals of a link verdict that are worth showing. A static judgement carries `UNREACHABLE: not checked` from its offline
+ * registry; that is not a finding, so it is left out.
+ * @param {LinkVerdict} v
+ * @returns {LinkSignal[]}
+ */
+export function reportedSignals(v) {
+  return (v?.signals ?? []).filter((s) => !(s.id === 'UNREACHABLE' && s.detail === 'not checked'));
+}
+
+/**
+ * Which judged groups stop the tool call, and which only warn. A group blocks when
+ * - one of its URLs has kind `exec`, `git` or `install` and the verdict is PHANTOM or POSSESSED, or
+ * - one URL is `exec` and the verdict is RESTLESS with `TEXT_MISMATCH`, `PUNYCODE`, `LOOKALIKE`, `BRAND_IN_NAME`, `SHARED_HOST_BRAND`,
+ *   `IP_HOST` or `SHORTENER`, or
+ * - one URL is `exec`, the verdict is UNKNOWN (or the URL is unparsable) and `cfg.failClosed` is set.
+ * Kinds `fetch`, `other` and `text` never block. Every other group that is not ALIVE warns.
+ * @param {Array<{ urls: CommandUrl[], verdict: LinkVerdict }>} groups
+ * @param {{ failClosed?: boolean }} [cfg]
+ * @returns {{ block: any[], warn: any[] }} the same group objects, in order
+ */
+export function classifyLinkBlocking(groups, cfg = {}) {
+  const block = [];
+  const warn = [];
+  for (const g of Array.isArray(groups) ? groups : []) {
+    const v = g?.verdict;
+    if (!v) continue;
+    const urls = Array.isArray(g.urls) ? g.urls : [];
+    const kinds = new Set(urls.map((u) => u.kind));
+    const exec = kinds.has('exec');
+    const strong = [...kinds].some((k) => BLOCKING_KINDS.has(k));
+    const unparsable = urls.some((u) => u.unparsable);
+    const blocked =
+      (strong && (v.verdict === 'PHANTOM' || v.verdict === 'POSSESSED')) ||
+      (exec && v.verdict === 'RESTLESS' && (v.signals ?? []).some((s) => EXEC_RESTLESS_SIGNALS.has(s.id))) ||
+      (exec && Boolean(cfg?.failClosed) && (v.verdict === 'UNKNOWN' || unparsable));
+    if (blocked) block.push(g);
+    else if (v.verdict !== 'ALIVE') warn.push(g);
+  }
+  return { block, warn };
+}
+
+// ---------------------------------------------------------------------------
+// Judging the groups of a command (design v2 item 5)
+
+/** Most registrable domains that get an RDAP lookup for one command. */
+export const MAX_NETWORKED = 8;
+/** One deadline for all lookups of one command. */
+export const LINK_DEADLINE_MS = 3000;
+
+/**
+ * An UNKNOWN verdict for a link that could not be checked.
+ * @param {LinkRef} ref
+ * @param {string} detail
+ * @param {number|(() => number)} now
+ * @returns {LinkVerdict}
+ */
+function unchecked(ref, detail, now) {
+  const t = typeof now === 'function' ? now() : now;
+  return { ref, verdict: 'UNKNOWN', score: 0, signals: [{ id: 'UNREACHABLE', detail }], suggestion: null, registry: null, checkedAt: new Date(t).toISOString() };
+}
+
+/**
+ * Judge the groups of a command. Groups with an `exec`, `git` or `install` URL are judged like links on a page (RDAP included);
+ * the others are judged statically, with no network call. Over the whole call:
+ * - at most `maxNetworked` RDAP lookups are made; a registrable domain past the limit is UNKNOWN (`UNREACHABLE: skipped, too many links`),
+ *   and official and top domains never use a lookup;
+ * - one deadline of `deadlineMs` applies; a group still waiting at that point is UNKNOWN (`UNREACHABLE: no answer within …`).
+ * The groups run concurrently. Never throws.
+ * @param {LinkTarget[]} targets from `groupCommandUrls`
+ * @param {LinkDeps & { maxNetworked?: number, deadlineMs?: number }} [deps]
+ * @returns {Promise<LinkGroup[]>} the targets with their verdicts, in order
+ */
+export async function judgeCommandGroups(targets, { registry, now = Date.now(), maxNetworked = MAX_NETWORKED, deadlineMs = LINK_DEADLINE_MS } = {}) {
+  const list = Array.isArray(targets) ? targets : [];
+  let lookups = 0;
+  const limited = {
+    /** @param {string} registrable */
+    async lookupDomain(registrable) {
+      if (++lookups > maxNetworked) {
+        return { status: /** @type {const} */ ('error'), exists: null, created: null, versions: null, latest: null, deprecated: false, description: null, weeklyDownloads: null, error: 'skipped, too many links' };
+      }
+      if (typeof registry?.lookupDomain !== 'function') throw new Error('registry cannot look up domains');
+      return registry.lookupDomain(registrable);
+    },
+  };
+  /** @type {ReturnType<typeof setTimeout>|undefined} */
+  let timer;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(resolve, deadlineMs);
+  });
+  try {
+    return await Promise.all(
+      list.map(async (t) => {
+        /** @type {LinkVerdict} */
+        let verdict;
+        try {
+          if (!t.networked) verdict = await judgeLinkStatic(t.ref, { now });
+          else {
+            verdict = await Promise.race([
+              judgeLink(t.ref, { registry: limited, now }),
+              late.then(() => unchecked(t.ref, `no answer within ${deadlineMs} ms`, now)),
+            ]);
+          }
+        } catch (e) {
+          verdict = unchecked(t.ref, `internal error: ${String((e && /** @type {any} */ (e).message) || e)}`, now);
+        }
+        return { ...t, verdict };
+      }),
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Links in prose (`banshee text`, MCP `inspect_links`; design v2 item 11)
+
+/** Most distinct registrable domains checked in one `inspectTextLinks` call. */
+export const MAX_TEXT_LINKS = 20;
+
+/**
+ * Find and judge the links of a text and of a list of URLs, with kind `text`: they are judged like links on a page (RDAP included),
+ * but a `text` link never blocks. Local and private hosts are skipped. Links are grouped by registrable domain, and only the first
+ * `max` groups are judged; `skipped` counts the rest. `invalid` lists the `urls` entries that are not web links.
+ * @param {{ text?: string, urls?: string[] }} input
+ * @param {LinkDeps} [deps]
+ * @param {number} [max]
+ * @returns {Promise<{ groups: LinkGroup[], skipped: number, invalid: string[] }>}
+ */
+export async function inspectTextLinks(input, deps = {}, max = MAX_TEXT_LINKS) {
+  /** @type {CommandUrl[]} */
+  const found = [];
+  /** @type {string[]} */
+  const invalid = [];
+  /** @param {string} url */
+  const add = (url) => {
+    const p = parseHost(url);
+    if (!p) {
+      // `localhost` and private addresses are not web links to judge; they are skipped without a word.
+      try {
+        return isLocalHost(new URL(url).hostname);
+      } catch {
+        return false;
+      }
+    }
+    if (!isLocalHost(p.host)) found.push({ url, host: p.host, kind: /** @type {any} */ ('text') });
+    return true;
+  };
+  if (typeof input?.text === 'string') for (const { url } of extractUrls(input.text)) add(url);
+  for (const u of Array.isArray(input?.urls) ? input.urls : []) {
+    const t = typeof u === 'string' ? u.trim() : '';
+    if (!t || !add(/^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `https://${t}`)) invalid.push(String(u));
+  }
+  const all = groupCommandUrls(found);
+  const targets = all.slice(0, Math.max(0, max)).map((g) => ({ ...g, ref: { ...g.ref, source: /** @type {const} */ ('text'), kind: /** @type {const} */ ('text') } }));
+  const verdicts = await judgeLinks(targets.map((g) => g.ref), deps);
+  return { groups: targets.map((g, i) => ({ ...g, verdict: verdicts[i] })), skipped: all.length - targets.length, invalid };
 }

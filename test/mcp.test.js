@@ -120,12 +120,16 @@ test('initialize, ping and tools/list', async () => {
 
     const list = await c.request({ jsonrpc: '2.0', id: 4, method: 'tools/list' });
     const tools = Object.fromEntries(list.result.tools.map((t) => [t.name, t]));
-    assert.deepEqual(Object.keys(tools).sort(), ['inspect_packages', 'scan_text']);
+    assert.deepEqual(Object.keys(tools).sort(), ['inspect_links', 'inspect_packages', 'scan_text']);
     const ip = tools.inspect_packages.inputSchema.properties;
     assert.deepEqual(ip.ecosystem.enum, ['npm', 'pypi']);
     assert.equal(ip.names.minItems, 1);
     assert.equal(ip.names.maxItems, 50);
     assert.equal(tools.scan_text.inputSchema.properties.text.maxLength, 100000);
+    const il = tools.inspect_links.inputSchema.properties;
+    assert.equal(il.text.maxLength, 100000);
+    assert.equal(il.urls.maxItems, 50);
+    assert.equal(tools.inspect_links.inputSchema.required, undefined);
   } finally {
     await c.close();
   }
@@ -185,6 +189,52 @@ test('tools/call scan_text finds installs in an AI-style answer', async () => {
     assert.equal(none.result.isError, false);
     assert.equal(none.result.structuredContent.worst, 'ALIVE');
     assert.deepEqual(none.result.structuredContent.results, []);
+  } finally {
+    await c.close();
+  }
+});
+
+test('tools/call inspect_links: one line per domain, from urls and from text', async () => {
+  const c = startClient();
+  try {
+    const res = await c.request(call(60, 'inspect_links', { urls: ['https://github-cli-releases.top/install.sh', 'https://github.com/o/r', 'http://localhost:3000/x', 'not a url'] }));
+    assert.equal(res.result.isError, false);
+    const { worst, links, skipped } = res.result.structuredContent;
+    assert.equal(worst, 'PHANTOM');
+    assert.equal(skipped, 0);
+    assert.deepEqual(links.map((l) => [l.host, l.verdict]), [['github-cli-releases.top', 'PHANTOM'], ['github.com', 'ALIVE'], ['', 'UNKNOWN']]);
+    assert.equal(links[0].url, 'https://github-cli-releases.top/install.sh');
+    assert.match(links[0].line, /^PHANTOM github-cli-releases\.top: looks like GitHub and is not registered, so anyone can register it .*Official site: github\.com$/);
+    assert.equal(links[1].line, 'ALIVE github.com');
+    assert.match(links[2].line, /^UNKNOWN not a url: is not a valid web link\.$/);
+    assert.equal(res.result.content[0].text, links.map((l) => l.line).join('\n'));
+
+    const fromText = await c.request(call(61, 'inspect_links', { text: 'Download it at https://github-cli-releases.top/install.sh, or from github.com/o/r.' }));
+    assert.deepEqual(fromText.result.structuredContent.links.map((l) => l.verdict), ['PHANTOM', 'ALIVE']);
+
+    const none = await c.request(call(62, 'inspect_links', { text: 'no links here' }));
+    assert.equal(none.result.isError, false);
+    assert.equal(none.result.content[0].text, 'No web links found.');
+    assert.deepEqual(none.result.structuredContent.links, []);
+  } finally {
+    await c.close();
+  }
+});
+
+test('tools/call inspect_links: at most 20 domains are checked, and bad arguments are tool errors', async () => {
+  const c = startClient();
+  try {
+    const urls = Array.from({ length: 25 }, (_, i) => `https://zz-site-${i}.net/`);
+    const res = await c.request(call(63, 'inspect_links', { urls }));
+    assert.equal(res.result.structuredContent.links.length, 20);
+    assert.equal(res.result.structuredContent.skipped, 5);
+    assert.match(res.result.content[0].text, /\n5 more domains not checked \(the limit is 20\)\.$/);
+
+    for (const [id, args] of [[64, {}], [65, { urls: [] }], [66, { urls: [1] }], [67, { text: 5 }], [68, 'x'], [69, { urls: Array(51).fill('https://a.net') }]]) {
+      const bad = await c.request(call(id, 'inspect_links', args));
+      assert.equal(bad.result.isError, true, JSON.stringify(args));
+      assert.equal(bad.error, undefined);
+    }
   } finally {
     await c.close();
   }

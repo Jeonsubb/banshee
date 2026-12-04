@@ -7,7 +7,7 @@ description: Check every npm or PyPI package with Banshee before adding it, inst
 
 Models invent package names. Attackers register those names (slopsquatting). Before you add, install, or recommend any package:
 
-1. Call the `inspect_packages` tool with the ecosystem (`npm` or `pypi`) and the exact names. For a block of text (a README, an answer you are about to give, a pasted install guide) call `scan_text` instead.
+1. Call the `inspect_packages` tool with the ecosystem (`npm` or `pypi`) and the exact names. For a block of text (a README, an answer you are about to give, a pasted install guide) call `scan_text` instead. For web links (an installer URL, a download page, a link you are about to give the user) call `inspect_links` with `urls` or `text`: it returns one line per domain and names the official site when a link imitates a known brand.
 2. Read the verdict for each package:
    - `ALIVE`: established package. Go ahead.
    - `RESTLESS`: exists, but young, obscure, or deprecated. Tell the user what Banshee found before you install it.

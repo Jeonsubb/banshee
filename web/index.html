@@ -158,11 +158,11 @@
     { "name": "Banshee guard: shell installs",
       "trigger": "PreToolUse", "matcher": "shell", "timeout": 30,
       "action": { "type": "command",
-        "command": "npx -y github:Jeonsubb/banshee#v0.2.0 hook" } },
+        "command": "npx -y github:Jeonsubb/banshee#v0.3.0 hook" } },
     { "name": "Banshee guard: manifest edits",
       "trigger": "PreToolUse", "matcher": "write", "timeout": 30,
       "action": { "type": "command",
-        "command": "npx -y github:Jeonsubb/banshee#v0.2.0 hook" } }
+        "command": "npx -y github:Jeonsubb/banshee#v0.3.0 hook" } }
   ]
 }</code></pre>
           <p>Exit code 2 blocks the tool call; the agent receives the reason and the real package.</p>
@@ -173,7 +173,7 @@
   "mcpServers": {
     "banshee": {
       "command": "npx",
-      "args": ["-y", "github:Jeonsubb/banshee#v0.2.0", "mcp"]
+      "args": ["-y", "github:Jeonsubb/banshee#v0.3.0", "mcp"]
     }
   }
 }</code></pre>

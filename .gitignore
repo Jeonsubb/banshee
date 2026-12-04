@@ -2,3 +2,5 @@ node_modules/
 .DS_Store
 npm-debug.log
 census/raw/
+eval/raw/
+demo/haunted-installer/tools/

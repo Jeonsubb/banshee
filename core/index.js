@@ -15,6 +15,7 @@ export * from './domains.js';
 export * from './brands.js';
 export * from './popular/domains.js';
 export * from './links.js';
+export * from './command-urls.js';
 
 /**
  * @typedef {{ registry?: { lookup(eco: 'npm'|'pypi', name: string): Promise<import('./registry.js').RegistryInfo> },

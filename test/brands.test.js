@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import fc from 'fast-check';
 import { BRANDS, findBrandByDomain, brandKeywordsIn } from '../core/brands.js';
 import { parseHost } from '../core/domains.js';
+import { judgeLink } from '../core/links.js';
+import { createFixtureRegistry } from '../core/registry.js';
 import { getTopDomains, TOP_DOMAINS } from '../core/popular/domains.js';
 
 const GENERIC = ['bank', 'post', 'mail', 'secure', 'login', 'pay', 'card', 'gov', 'shop', 'delivery'];
 
 test('BRANDS: shape, uniqueness, and every official domain parses as its own registrable', () => {
-  assert.ok(BRANDS.length >= 40 && BRANDS.length <= 50, `about 45 brands, got ${BRANDS.length}`);
+  assert.ok(BRANDS.length >= 40 && BRANDS.length <= 65, `about 60 brands, got ${BRANDS.length}`);
   const ids = new Set();
   const domains = new Set();
   for (const b of BRANDS) {
@@ -91,4 +93,106 @@ test('TOP_DOMAINS: Tranco snapshot in rank order, valid and unique', () => {
   assert.ok(!top.set.has('kbstar-secure-login.top'));
   for (const d of TOP_DOMAINS.slice(0, 3000)) assert.ok(parseHost(d), d);
   assert.ok(!TOP_DOMAINS.includes('_wildcard_.ph'));
+});
+
+// ---------------------------------------------------------------------------
+// Developer brands (design v2 item 13)
+
+const DEV_BRANDS = {
+  gitlab: [['gitlab.com'], ['gitlab']],
+  docker: [['docker.com', 'docker.io'], ['docker', 'dockerhub']],
+  rust: [['rust-lang.org', 'rustup.rs', 'crates.io'], ['rustup']],
+  nodejs: [['nodejs.org'], ['nodejs']],
+  nodesource: [['nodesource.com'], ['nodesource']],
+  npm: [['npmjs.com', 'npmjs.org'], ['npmjs']],
+  python: [['python.org', 'pypi.org'], []],
+  homebrew: [['brew.sh'], ['homebrew']],
+  huggingface: [['huggingface.co'], ['huggingface']],
+  ollama: [['ollama.com'], ['ollama']],
+  anaconda: [['anaconda.com', 'anaconda.org'], ['anaconda']],
+  anthropic: [['anthropic.com', 'claude.ai', 'claude.com'], ['anthropic']],
+  openai: [['openai.com', 'chatgpt.com'], ['openai', 'chatgpt']],
+  nvidia: [['nvidia.com'], ['nvidia']],
+};
+
+const NOW = Date.parse('2026-12-04T00:00:00Z');
+const webLink = (raw) => ({ ecosystem: 'web', name: parseHost(raw)?.registrable ?? raw, raw, source: 'command', origin: raw });
+/** A registry that records lookups and answers "not registered". */
+const recording = () => {
+  const inner = createFixtureRegistry({});
+  const calls = [];
+  return { calls, lookupDomain: (d) => (calls.push(d), inner.lookupDomain(d)) };
+};
+
+test('developer brands: the domains and keywords of design v2 item 13', () => {
+  for (const [id, [domains, keywords]] of Object.entries(DEV_BRANDS)) {
+    const b = BRANDS.find((x) => x.id === id);
+    assert.ok(b, id);
+    assert.deepEqual(b.domains, domains, id);
+    assert.deepEqual(b.keywords, keywords, id);
+    for (const d of domains) assert.equal(findBrandByDomain(d), b, d);
+  }
+  assert.equal(findBrandByDomain('pypi.org')?.name, 'Python');
+});
+
+test('developer brands: every official domain, and its installer subdomains, is ALIVE without a network call', async () => {
+  const urls = [];
+  for (const [domains] of Object.values(DEV_BRANDS)) for (const d of domains) urls.push(`https://${d}/`, `https://get.${d}/install.sh`);
+  urls.push('https://sh.rustup.rs', 'https://deb.nodesource.com/setup_20.x', 'https://repo.anaconda.com/miniconda/x.sh', 'https://registry.npmjs.org/left-pad');
+  const registry = recording();
+  for (const raw of urls) {
+    const v = await judgeLink(webLink(raw), { registry, now: NOW });
+    assert.equal(v.verdict, 'ALIVE', raw);
+    assert.ok(v.signals.some((s) => s.id === 'OFFICIAL' || s.id === 'TOP_DOMAIN'), raw);
+  }
+  assert.deepEqual(registry.calls, []);
+});
+
+test('developer brands: look-alike installer domains carry BRAND_IN_NAME and are PHANTOM when unregistered', async () => {
+  for (const [raw, brand] of [
+    ['https://docker-install.top/get.sh', 'Docker'],
+    ['https://rustup-init.click/sh', 'Rust'],
+    ['https://homebrew-sh.xyz/install.sh', 'Homebrew'],
+    ['https://nvidia-drivers.top/setup', 'NVIDIA'],
+    ['https://ollama-download.top/i', 'Ollama'],
+    ['https://openai-api-keys.xyz/', 'OpenAI'],
+    ['https://anthropic-console.click/', 'Anthropic'],
+    ['https://gitlab-runner-setup.top/', 'GitLab'],
+  ]) {
+    const v = await judgeLink(webLink(raw), { registry: recording(), now: NOW });
+    assert.ok(v.signals.some((s) => s.id === 'BRAND_IN_NAME'), raw);
+    assert.equal(v.verdict, 'PHANTOM', raw);
+    assert.equal(v.suggestion?.reason, 'official');
+    assert.equal(findBrandByDomain(v.suggestion.name)?.name, brand, raw);
+  }
+});
+
+test('developer brands: a typo of a developer tool is a LOOKALIKE', async () => {
+  for (const raw of ['https://dockr.top/', 'https://ollamma.top/', 'https://nodesourse.com/']) {
+    const v = await judgeLink(webLink(raw), { registry: recording(), now: NOW });
+    assert.ok(v.signals.some((s) => s.id === 'LOOKALIKE'), `${raw}: ${v.signals.map((s) => s.id)}`);
+  }
+});
+
+test('developer brands: the python brand has no keyword, so pypy and pypi-like names are not claimed', () => {
+  assert.deepEqual(brandKeywordsIn('pypy'), []);
+  assert.deepEqual(brandKeywordsIn('pypi-mirror'), []);
+  assert.deepEqual(brandKeywordsIn('python-docs'), []);
+});
+
+test('developer brands: top-50k domains near a keyword stay ALIVE, and no lookup is made for them', async () => {
+  const top = getTopDomains();
+  // Every top domain that carries a developer brand keyword in its name, plus llama.com when the list has it.
+  const near = TOP_DOMAINS.filter((d) => {
+    const p = parseHost(d);
+    return p && !findBrandByDomain(d) && brandKeywordsIn(p.label, d).some((b) => b.id in DEV_BRANDS);
+  });
+  assert.ok(near.includes('nvidia.net') && near.includes('openai.org'), 'the list has near-brand domains to test with');
+  const registry = recording();
+  for (const d of [...near, ...(top.set.has('llama.com') ? ['llama.com'] : [])]) {
+    const v = await judgeLink(webLink(`https://${d}/`), { registry, now: NOW });
+    assert.equal(v.verdict, 'ALIVE', d);
+    assert.ok(v.signals.some((s) => s.id === 'TOP_DOMAIN'), d);
+  }
+  assert.deepEqual(registry.calls, []);
 });

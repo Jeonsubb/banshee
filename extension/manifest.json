@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Banshee",
   "description": "Wails before you click a link or copy a package that should not exist.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "permissions": ["storage"],
   "host_permissions": ["<all_urls>"],
   "background": { "service_worker": "background.js", "type": "module" },

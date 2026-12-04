@@ -5,6 +5,8 @@ import {
   createRegistry,
   createFixtureRegistry,
   inspectText,
+  inspectTextLinks,
+  formatLinkWarning,
   judgeAll,
   normalizeName,
   worstVerdict,
@@ -42,6 +44,19 @@ const TOOLS = [
         text: { type: 'string', maxLength: MAX_TEXT },
       },
       required: ['text'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'inspect_links',
+    description:
+      'Check web links for look-alike, unregistered or newly registered domains before you tell the user to open them or before you fetch from them. Give the text of an answer, a list of URLs, or both. Returns a verdict per domain (ALIVE, UNKNOWN, RESTLESS, POSSESSED, PHANTOM) and a one-line explanation, with the official site when the link imitates a known brand. Checks at most 20 domains.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', maxLength: MAX_TEXT },
+        urls: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: MAX_NAMES },
+      },
       additionalProperties: false,
     },
   },
@@ -111,6 +126,40 @@ async function callScanText(args, deps) {
   return renderResult(await inspectText(args.text, deps));
 }
 
+async function callInspectLinks(args, deps) {
+  if (!isPlainObject(args)) return toolError('arguments must be an object with "text", "urls", or both.');
+  const { text, urls } = args;
+  if (text !== undefined && typeof text !== 'string') return toolError('"text" must be a string.');
+  if (typeof text === 'string' && text.length > MAX_TEXT) return toolError(`"text" is longer than ${MAX_TEXT} characters.`);
+  if (urls !== undefined && (!Array.isArray(urls) || urls.length < 1 || urls.length > MAX_NAMES || urls.some((u) => typeof u !== 'string'))) {
+    return toolError(`"urls" must be an array of 1 to ${MAX_NAMES} strings.`);
+  }
+  if (text === undefined && urls === undefined) return toolError('give "text", "urls", or both.');
+  const { groups, skipped, invalid } = await inspectTextLinks({ text, urls }, deps);
+  const links = groups.map((g) => ({
+    url: g.urls[0].url,
+    host: g.host,
+    verdict: g.verdict.verdict,
+    line: formatLinkWarning(g.verdict) || `ALIVE ${g.host}`,
+  }));
+  for (const url of invalid) links.push({ url, host: '', verdict: 'UNKNOWN', line: `UNKNOWN ${url.slice(0, 80)}: is not a valid web link.` });
+  const lines = links.map((l) => l.line);
+  if (skipped) lines.push(`${skipped} more domain${skipped === 1 ? '' : 's'} not checked (the limit is 20).`);
+  const worst = worstVerdict(links.map((l) => l.verdict));
+  return {
+    content: [{ type: 'text', text: lines.length ? lines.join('\n') : 'No web links found.' }],
+    structuredContent: { worst, links, skipped },
+    isError: false,
+  };
+}
+
+/** Tool name -> handler. */
+const HANDLERS = new Map([
+  ['inspect_packages', callInspectPackages],
+  ['scan_text', callScanText],
+  ['inspect_links', callInspectLinks],
+]);
+
 /**
  * Start the MCP server. Resolves when the input stream ends and in-flight requests are done.
  * @param {{ stdin?: NodeJS.ReadableStream, stdout?: NodeJS.WritableStream, registry?: object }} [opts]
@@ -141,7 +190,8 @@ export function startMcp({ stdin = process.stdin, stdout = process.stdout, regis
         const tool = isPlainObject(params) ? TOOLS.find((t) => t.name === params.name) : undefined;
         if (!tool) return rpcError(id, -32602, `Unknown tool: ${isPlainObject(params) ? String(params.name) : 'missing params'}`);
         try {
-          const run = tool.name === 'inspect_packages' ? callInspectPackages : callScanText;
+          const run = HANDLERS.get(tool.name);
+          if (!run) return rpcError(id, -32602, `Unknown tool: ${tool.name}`);
           return rpcResult(id, await run(params.arguments ?? {}, getDeps()));
         } catch (err) {
           log('tool failed:', err?.message ?? err);

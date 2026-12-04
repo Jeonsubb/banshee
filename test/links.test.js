@@ -4,6 +4,7 @@ import fc from 'fast-check';
 import {
   judgeLink, judgeLinks, inspectLinks, verdictForScore, SHARED_HOSTS, SHORTENERS, RISKY_TLDS,
   formatLinkWarning, VERDICT_ORDER, createFixtureRegistry, getTopDomains, judge, parseHost,
+  extractCommandUrls, groupCommandUrls, judgeCommandGroups, MAX_NETWORKED, inspectTextLinks, classifyLinkBlocking, judgeLinkStatic, reportedSignals,
 } from '../core/index.js';
 
 const NOW = Date.parse('2026-12-04T00:00:00Z');
@@ -407,4 +408,57 @@ test('PBT: judgeLink never throws and always returns a valid verdict', async () 
   await fc.assert(fc.asyncProperty(fc.fullUnicodeString({ maxLength: 300 }), async (text) => {
     for (const v of await inspectLinks(text, { registry: createFixtureRegistry({}), now: NOW })) assert.ok(VERDICT_ORDER.includes(v.verdict));
   }), { numRuns: 200 });
+});
+
+test('judgeCommandGroups: static for fetch-only groups, RDAP for exec/git/install, capped and under one deadline', async () => {
+  const registry = recording();
+  const groups = await judgeCommandGroups(groupCommandUrls(extractCommandUrls('curl https://old-company.com/a -o a; git clone https://github.com/o/r')), { registry, now: NOW });
+  assert.deepEqual(groups.map((g) => [g.name, g.networked, g.verdict.verdict]), [['old-company.com', false, 'ALIVE'], ['github.com', true, 'ALIVE']]);
+  assert.deepEqual(registry.calls, []); // the fetched link is static, the git link is official
+  const exec = await judgeCommandGroups(groupCommandUrls(extractCommandUrls('curl https://old-company.com/a | sh')), { registry, now: NOW });
+  assert.deepEqual(registry.calls, ['old-company.com']);
+  assert.equal(exec[0].verdict.verdict, 'ALIVE');
+
+  assert.equal(MAX_NETWORKED, 8);
+  const many = groupCommandUrls(extractCommandUrls(Array.from({ length: 3 }, (_, i) => `git clone https://zz-site-${i}.net/r`).join(';')));
+  const capped = await judgeCommandGroups(many, { registry: recording({}), now: NOW, maxNetworked: 2 });
+  assert.deepEqual(capped.map((g) => g.verdict.verdict), ['UNKNOWN', 'UNKNOWN', 'UNKNOWN']); // missing, no signals -> UNKNOWN
+  assert.deepEqual(capped.map((g) => g.verdict.signals.at(-1).detail), ['not registered; the link is dead', 'not registered; the link is dead', 'skipped, too many links']);
+
+  const slow = { lookupDomain: () => new Promise(() => {}) };
+  const late = await judgeCommandGroups(groupCommandUrls(extractCommandUrls('curl https://old-company.com/a | sh')), { registry: slow, now: NOW, deadlineMs: 20 });
+  assert.equal(late[0].verdict.verdict, 'UNKNOWN');
+  assert.equal(late[0].verdict.signals[0].detail, 'no answer within 20 ms');
+  assert.deepEqual(await judgeCommandGroups(undefined, { registry }), []);
+});
+
+test('inspectTextLinks: kind text, local hosts skipped, invalid urls listed, capped by registrable', async () => {
+  const registry = recording();
+  const r = await inspectTextLinks(
+    { text: 'See https://kbstar-secure-login.top/x and http://localhost:3000/a, also https://old-company.com/docs and https://old-company.com/more.', urls: ['github.com/o/r', 'http://192.168.0.4/x', 'not a url'] },
+    { registry, now: NOW },
+  );
+  assert.deepEqual(r.groups.map((g) => [g.name, g.verdict.verdict, g.kinds]), [
+    ['kbstar-secure-login.top', 'PHANTOM', ['text']],
+    ['old-company.com', 'ALIVE', ['text']],
+    ['github.com', 'ALIVE', ['text']],
+  ]);
+  assert.equal(r.groups[1].urls.length, 2);
+  assert.deepEqual(r.invalid, ['not a url']);
+  assert.equal(r.skipped, 0);
+  assert.deepEqual(registry.calls.sort(), ['kbstar-secure-login.top', 'old-company.com']);
+  // `text` links never block.
+  assert.deepEqual(classifyLinkBlocking(r.groups, { failClosed: true }).block, []);
+
+  const capped = await inspectTextLinks({ urls: ['a-site.net', 'b-site.net', 'c-site.net'] }, { registry: recording({}), now: NOW }, 2);
+  assert.equal(capped.groups.length, 2);
+  assert.equal(capped.skipped, 1);
+  assert.deepEqual(await inspectTextLinks({}, { registry }), { groups: [], skipped: 0, invalid: [] });
+});
+
+test('reportedSignals hides the offline registry from a static verdict', async () => {
+  const v = await judgeLinkStatic(link('https://kbstar-secure.top/x'), { now: NOW });
+  assert.equal(v.verdict, 'POSSESSED');
+  assert.deepEqual(ids({ signals: reportedSignals(v) }), ['BRAND_IN_NAME', 'RISKY_TLD']);
+  assert.deepEqual(reportedSignals(undefined), []);
 });

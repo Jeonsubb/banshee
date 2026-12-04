@@ -1,0 +1,136 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Works on the first pass. The sed failed (BSD syntax); fix the index export.
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Tasks 1 and 2 are done and marked `[x]` in `tasks.md`. After `node scripts/build-extension.mjs`, `npm test` passes 434 of 434 (it was 280 before). Tasks 3 and 4 are untouched.
+
+**Files changed**
+- **New:**
+  - `core/command-urls.js`
+  - `test/command-urls.test.js` (118 tests)
+  - `test/command-links.test.js` (24 tests)
+- **Edited:**
+  - `core/index.js` (exports)
+  - `core/links.js`
+  - `core/messages.js`
+  - `test/messages.test.js` (12 new tests)
+- **Regenerated:**
+  - `extension/core/*`
+
+**Task 1: command URL extraction**
+- `extractCommandUrls`, `isLocalHost` and `normalizeRemote` follow design v2 items 1–4.
+- The command table has well over 30 cases. Fast-check properties cover never-throws, valid non-local hosts, and the exec/fetch/git kinds.
+- A pipe only counts as exec when the interpreter reads its program from stdin. `curl … | python3 -m json.tool`, `| node -e` and `| jq` stay `fetch`, so ordinary API calls aren't flagged.
+
+**Task 2: blocking rule and messages**
+- **`core/links.js`:**
+  - `commandLinkRef`, `groupCommandUrls`, `judgeLinkStatic`, `classifyLinkBlocking` and `strongestKind` are added.
+  - `classifyLinkBlocking` returns `{ block, warn }`.
+- **`core/messages.js`:**
+  - `formatCombinedBlock`, `LINK_SENTENCES` and `formatLinkWarnLine` are added.
+  - Package-only block text is unchanged, and a test asserts it.
+  - The design's example link message is asserted exactly.
+
+**Assumptions**
+- **Static judging:** `judgeLinkStatic` returns ALIVE with a `NOT_CHECKED` signal when there is no static signal at all. The raw scorer would return UNKNOWN, which would warn on every `curl https://some-site.dev`. UNKNOWN is kept for unparsable links.
+- **Bare scheme:** a bare `https://` with no authority (for example `grep "https://"`) is ignored, not reported as unparsable.
+- **Shared hosts:** groups are keyed the way `judgeLinks` dedupes. User content on a shared host (`*.vercel.app`) is one group per page, so a clean page can't hide a branded one.
+- **Sentence map:** I added `SHARED_HOST_BRAND` ("uses the GitHub name on vercel.app"). The v2 map omitted it, but it can trigger a block.
+- **Exact message example:** the test uses a hand-built verdict. The real judge also adds a `.top is cheap and often abused` sentence for `github-cli-releases.top`.
+- **`formatCombinedBlock` input:** it takes the groups from `classifyLinkBlocking(...).block`.
+
+**Other changes in the workspace**
+- Something else changed `design.md` (new item 13 and task 5, developer brands), `eval/results.json`, `eval/README.md`, `demo/haunted-installer/` and `docs/kiro-sessions/agent-links-tasks1-2.log`. I didn't touch any of them.
+- I created no temporary files.

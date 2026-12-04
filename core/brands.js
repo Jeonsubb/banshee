@@ -68,6 +68,23 @@ export const BRANDS = [
   { id: 'fedex', name: 'FedEx', domains: ['fedex.com'], keywords: ['fedex'] },
   { id: 'ups', name: 'UPS', domains: ['ups.com'], keywords: ['ups'] },
   { id: 'usps', name: 'USPS', domains: ['usps.com'], keywords: ['usps'] },
+
+  // Developer tools: agents fetch installers and clone repositories, so impersonating these matters most there.
+  // `python` has no keyword on purpose: `pypi` is one letter from `pypy`, a real project.
+  { id: 'gitlab', name: 'GitLab', domains: ['gitlab.com'], keywords: ['gitlab'] },
+  { id: 'docker', name: 'Docker', domains: ['docker.com', 'docker.io'], keywords: ['docker', 'dockerhub'] },
+  { id: 'rust', name: 'Rust', domains: ['rust-lang.org', 'rustup.rs', 'crates.io'], keywords: ['rustup'] },
+  { id: 'nodejs', name: 'Node.js', domains: ['nodejs.org'], keywords: ['nodejs'] },
+  { id: 'nodesource', name: 'NodeSource', domains: ['nodesource.com'], keywords: ['nodesource'] },
+  { id: 'npm', name: 'npm', domains: ['npmjs.com', 'npmjs.org'], keywords: ['npmjs'] },
+  { id: 'python', name: 'Python', domains: ['python.org', 'pypi.org'], keywords: [] },
+  { id: 'homebrew', name: 'Homebrew', domains: ['brew.sh'], keywords: ['homebrew'] },
+  { id: 'huggingface', name: 'Hugging Face', domains: ['huggingface.co'], keywords: ['huggingface'] },
+  { id: 'ollama', name: 'Ollama', domains: ['ollama.com'], keywords: ['ollama'] },
+  { id: 'anaconda', name: 'Anaconda', domains: ['anaconda.com', 'anaconda.org'], keywords: ['anaconda'] },
+  { id: 'anthropic', name: 'Anthropic', domains: ['anthropic.com', 'claude.ai', 'claude.com'], keywords: ['anthropic'] },
+  { id: 'openai', name: 'OpenAI', domains: ['openai.com', 'chatgpt.com'], keywords: ['openai', 'chatgpt'] },
+  { id: 'nvidia', name: 'NVIDIA', domains: ['nvidia.com'], keywords: ['nvidia'] },
 ];
 
 /** Keywords shorter than this must match a whole token. Longer ones may also be a prefix or suffix of a token (`naverlogin`). */

@@ -83,3 +83,56 @@ test('withDiskCache serves repeat lookups from the cache and retries errors', as
   assert.equal((await registry.lookup('npm', 'foo')).status, 'found');
   assert.deepEqual(calls, ['npm:foo', 'npm:foo']);
 });
+
+test('withDiskCache caches lookupDomain under web:<registrable>; an error is kept for 60 s only', async () => {
+  const file = join(tmp, 'domain.json');
+  let t = 5_000_000;
+  const cache = createDiskCache({ file, now: () => t });
+  const calls = [];
+  const replies = { 'old.com': [found, found], 'gone.top': [missing, missing], 'flaky.net': [failed, found, found] };
+  const inner = { async lookup() { return found; }, async lookupDomain(d) { calls.push(d); return replies[d].shift(); } };
+  const registry = withDiskCache(inner, cache);
+  assert.equal((await registry.lookupDomain('Old.com')).status, 'found');
+  assert.equal((await registry.lookupDomain('old.com')).status, 'found');
+  assert.equal((await registry.lookupDomain('gone.top')).status, 'missing');
+  assert.equal((await registry.lookupDomain('gone.top')).status, 'missing');
+  assert.equal((await registry.lookupDomain('flaky.net')).status, 'error');
+  assert.equal((await registry.lookupDomain('flaky.net')).status, 'error'); // inside 60 s: the failure is served from the cache
+  assert.deepEqual(calls, ['old.com', 'gone.top', 'flaky.net']);
+  assert.equal(cache.get('web:old.com').status, 'found');
+  cache.flush();
+  // Another process sees the same entries, including the failure.
+  const other = createDiskCache({ file, now: () => t });
+  assert.equal(other.get('web:flaky.net').status, 'error');
+  t += 59_000;
+  assert.equal(createDiskCache({ file, now: () => t }).get('web:flaky.net').status, 'error');
+  t += 2_000;
+  const later = createDiskCache({ file, now: () => t });
+  assert.equal(later.get('web:flaky.net'), undefined);
+  assert.equal(later.get('web:old.com').status, 'found'); // found and missing keep the normal one-hour lifetime
+  assert.equal(await withDiskCache(inner, later).lookupDomain('flaky.net').then((r) => r.status), 'found');
+});
+
+test('package lookups still never store an error, and a registry without lookupDomain gets no lookupDomain', async () => {
+  const cache = createDiskCache({ file: join(tmp, 'pkg-error.json') });
+  cache.set('npm:down', failed);
+  cache.set('web:down.com', failed);
+  assert.equal(cache.get('npm:down'), undefined);
+  assert.equal(cache.get('web:down.com'), undefined);
+  const registry = withDiskCache({ async lookup() { return found; } }, cache);
+  assert.equal(registry.lookupDomain, undefined);
+});
+
+test('an error entry with a missing or long lifetime in the file is ignored', () => {
+  const file = join(tmp, 'forged-error.json');
+  const at = Date.now();
+  writeFileSync(file, JSON.stringify({
+    'web:a.com': { at, info: failed },
+    'web:b.com': { at, ttl: 3_600_000, info: failed },
+    'web:c.com': { at, ttl: 60_000, info: failed },
+  }));
+  const cache = createDiskCache({ file });
+  assert.equal(cache.get('web:a.com'), undefined);
+  assert.equal(cache.get('web:b.com'), undefined);
+  assert.equal(cache.get('web:c.com').status, 'error');
+});

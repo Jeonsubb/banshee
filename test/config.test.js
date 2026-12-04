@@ -112,3 +112,17 @@ test('a missing project directory still yields defaults', () => {
   const { home, env } = setup();
   assert.equal(loadConfig(join(tmp, 'does-not-exist'), { home, env }).mode, 'block');
 });
+
+test('web: allow entries count from the user config and are dropped, with a warning, from the project file', () => {
+  const a = setup({ user: { allow: ['web:Example.org', 'left-padd'] }, project: { allow: ['web:evil.top', 'pypi:foo'] } });
+  const c = loadConfig(a.cwd, { home: a.home, env: {} });
+  assert.deepEqual(c.allow, ['web:Example.org', 'left-padd', 'pypi:foo']);
+  assert.equal(c.warnings.length, 1);
+  assert.match(c.warnings[0], /ignored "web:" entries in "allow" in \.banshee\.json/);
+  const b = setup({ project: { allow: ['WEB:evil.top'] } });
+  const d = loadConfig(b.cwd, { home: b.home, env: {} });
+  assert.deepEqual(d.allow, []);
+  assert.equal(d.warnings.length, 1);
+  const clean = setup({ user: { allow: ['web:example.org'] } });
+  assert.equal(loadConfig(clean.cwd, { home: clean.home, env: {} }).warnings, undefined);
+});

@@ -1,0 +1,94 @@
+{
+  "generatedAt": "2026-12-04T13:36:57.576Z",
+  "seconds": 837,
+  "rdapErrorsAfterRetries": 138,
+  "sources": {
+    "phishing": "OpenPhish community feed (openphish.com/feed.txt), fetched 2026-12-04",
+    "legit": "Tranco list ranks 50,001-100,000, seeded random sample (seed 20261204), excluding Banshee's top-50k allow list"
+  },
+  "phishing": {
+    "urls": 300,
+    "all": {
+      "n": 289,
+      "counts": {
+        "ALIVE": 262,
+        "RESTLESS": 14,
+        "POSSESSED": 5,
+        "PHANTOM": 0,
+        "UNKNOWN": 8
+      },
+      "blockedPct": 1.7,
+      "flaggedPct": 6.6,
+      "unknownPct": 2.8,
+      "signals": {
+        "RISKY_TLD": 5,
+        "NEWBORN": 8,
+        "UNREACHABLE": 8,
+        "SHARED_HOST": 244,
+        "TOP_DOMAIN": 5,
+        "SHARED_HOST_BRAND": 8,
+        "YOUNG": 3
+      }
+    },
+    "onPopularOrSharedPlatform": {
+      "n": 249,
+      "counts": {
+        "ALIVE": 241,
+        "RESTLESS": 8,
+        "POSSESSED": 0,
+        "PHANTOM": 0,
+        "UNKNOWN": 0
+      },
+      "blockedPct": 0,
+      "flaggedPct": 3.2,
+      "unknownPct": 0,
+      "signals": {
+        "SHARED_HOST": 244,
+        "TOP_DOMAIN": 5,
+        "SHARED_HOST_BRAND": 8
+      }
+    },
+    "ownDomain": {
+      "n": 40,
+      "counts": {
+        "ALIVE": 21,
+        "RESTLESS": 6,
+        "POSSESSED": 5,
+        "PHANTOM": 0,
+        "UNKNOWN": 8
+      },
+      "blockedPct": 12.5,
+      "flaggedPct": 27.5,
+      "unknownPct": 20,
+      "signals": {
+        "RISKY_TLD": 5,
+        "NEWBORN": 8,
+        "UNREACHABLE": 8,
+        "YOUNG": 3
+      }
+    }
+  },
+  "legit": {
+    "n": 398,
+    "counts": {
+      "ALIVE": 248,
+      "RESTLESS": 22,
+      "POSSESSED": 0,
+      "PHANTOM": 0,
+      "UNKNOWN": 128
+    },
+    "blockedPct": 0,
+    "flaggedPct": 5.5,
+    "unknownPct": 32.2,
+    "signals": {
+      "UNREACHABLE": 130,
+      "RISKY_TLD": 9,
+      "YOUNG": 10,
+      "BRAND_IN_NAME": 2,
+      "UNREGISTERED": 1,
+      "PUNYCODE": 1,
+      "LOOKALIKE": 1
+    },
+    "falseBlocks": []
+  }
+}

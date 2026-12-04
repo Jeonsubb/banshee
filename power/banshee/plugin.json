@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "banshee",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Banshee wails before your agent installs a package that does not exist. Checks every npm/PyPI package against the live registries and blocks phantom and slopsquatted packages. Part of Banshee v0.2, which also ships a Chrome extension for links and AI chat answers.",
   "author": { "name": "Donghun Jeon", "url": "https://github.com/Jeonsubb" },
   "keywords": ["install", "dependency", "dependencies", "package", "npm", "pip", "pypi", "npx", "yarn", "pnpm", "uv", "poetry", "requirements", "package.json", "supply chain", "slopsquatting", "hallucinated package", "typosquatting"],
