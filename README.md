@@ -36,7 +36,7 @@ Security is layered. Banshee does not replace the layers you already have; it fi
 | Anyone | [Banshee Watch](https://jeonsubb.github.io/banshee/) website | paste a text, a mail, or an AI answer into the Séance |
 | Registries (v0.4) | [Pre-claim feed](docs/preclaim.md) | hashes of AI-invented names, so a registry can reserve them before an attacker does |
 
-**Live site:** https://jeonsubb.github.io/banshee/ · **Demo video:** https://youtu.be/oWJ2GXjdp6g
+**Live site:** https://jeonsubb.github.io/banshee/ · **Demo video:** https://youtu.be/FyEp4Rp4AcY
 
 ## For agents: the Kiro hook
 
