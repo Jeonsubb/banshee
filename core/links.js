@@ -6,6 +6,7 @@ import { BRANDS, findBrandByDomain, brandKeywordsIn } from './brands.js';
 import { getTopDomains } from './popular/domains.js';
 import { createRegistry } from './registry.js';
 import { normalizeRemote, isLocalHost } from './command-urls.js';
+import { isBlocklistFresh, normalizeUrl, reportedDetail } from './blocklist.js';
 
 /** @typedef {import('./domains.js').ParsedHost} ParsedHost */
 /** @typedef {import('./brands.js').Brand} Brand */
@@ -22,7 +23,11 @@ import { normalizeRemote, isLocalHost } from './command-urls.js';
  * @typedef {{ ref: LinkRef, verdict: 'ALIVE'|'UNKNOWN'|'RESTLESS'|'POSSESSED'|'PHANTOM', score: number, signals: LinkSignal[],
  *   suggestion: { name: string, reason: 'official' } | null, registry: RegistryInfo|null, checkedAt: string }} LinkVerdict
  */
-/** @typedef {{ registry?: { lookupDomain(registrable: string): Promise<RegistryInfo> }, now?: number | (() => number) }} LinkDeps */
+/** @typedef {import('./blocklist.js').Blocklist} Blocklist */
+/**
+ * `blocklist` is optional: URLs reported as phishing. A list older than 72 hours is ignored.
+ * @typedef {{ registry?: { lookupDomain(registrable: string): Promise<RegistryInfo> }, now?: number | (() => number), blocklist?: Blocklist|null }} LinkDeps
+ */
 
 /** User content on reputable platforms: the platform is fine, the page may not be. */
 export const SHARED_HOSTS = new Set(
@@ -204,8 +209,9 @@ function topRank(p) {
  * @param {LinkDeps} [deps]
  * @returns {Promise<LinkVerdict>}
  */
-export async function judgeLink(ref, { registry = createRegistry(), now = Date.now() } = {}) {
+export async function judgeLink(ref, { registry = createRegistry(), now = Date.now(), blocklist = null } = {}) {
   const t = typeof now === 'function' ? now() : now;
+  const list = isBlocklistFresh(blocklist, t) ? blocklist : null;
   const checkedAt = new Date(t).toISOString();
   /** @type {(verdict: LinkVerdict['verdict'], score: number, signals: LinkSignal[], brand: Brand|null, info: RegistryInfo|null) => LinkVerdict} */
   const done = (verdict, score, signals, brand, info) => ({
@@ -228,6 +234,11 @@ export async function judgeLink(ref, { registry = createRegistry(), now = Date.n
   const shownBrand = shown ? findBrandByDomain(shown.registrable) : null;
   /** The brand a warning points to. The brand the text claims comes first. */
   let brand = shownBrand;
+  /** A link on a reported-phishing list is POSSESSED whatever else is known. */
+  const reported = () => done('POSSESSED', 10, [{ id: 'REPORTED', detail: reportedDetail(/** @type {Blocklist} */ (list)) }], brand, null);
+
+  // 1b. The exact URL is on the list: before the official-domain step, so a reported page on a big site still counts.
+  if (list?.hasUrl(ref.raw)) return reported();
   /** @param {Brand|null} b */
   const involve = (b) => {
     brand ??= b;
@@ -276,6 +287,9 @@ export async function judgeLink(ref, { registry = createRegistry(), now = Date.n
     }
   }
 
+  // 5c. Listed host or path: only for registrables that are not official, not top domains and not shared hosts.
+  if (list?.matchesHost(ref.raw)) return reported();
+
   // 6. Static signals.
   if (!p.isIp) {
     const lookalike = findLookalike(p.label, p.registrable);
@@ -322,14 +336,18 @@ export async function judgeLink(ref, { registry = createRegistry(), now = Date.n
 /**
  * Two links are judged once when they have the same registrable domain and the same text claim.
  * User content on a shared host is judged per page, because the subdomain and path carry the brand name.
+ * A URL the blocklist lists, or whose host or path it lists, is judged on its own: `|url:<normalized raw>` is appended,
+ * so two links to one top domain, one of them listed, never share a verdict.
  * @param {LinkRef} ref
+ * @param {Blocklist|null} [list] a fresh blocklist
  * @returns {string}
  */
-function dedupeKey(ref) {
+function dedupeKey(ref, list = null) {
   const p = parseHost(ref?.raw);
   if (!p) return `raw:${ref?.raw}`;
   const shared = matchHost(SHARED_HOSTS, p.host) ? `${p.host}${pathOf(ref.raw)}` : p.registrable;
-  return `${shared}|${claimedHost(ref.text, p)?.registrable ?? ''}`;
+  const listed = list && (list.hasUrl(ref.raw) || list.matchesHost(ref.raw)) ? `|url:${normalizeUrl(ref.raw)}` : '';
+  return `${shared}|${claimedHost(ref.text, p)?.registrable ?? ''}${listed}`;
 }
 
 /**
@@ -340,12 +358,14 @@ function dedupeKey(ref) {
  * @returns {Promise<LinkVerdict[]>}
  */
 export async function judgeLinks(refs, deps = {}) {
+  const t = typeof deps.now === 'function' ? deps.now() : (deps.now ?? Date.now());
+  const list = isBlocklistFresh(deps.blocklist, t) ? /** @type {Blocklist} */ (deps.blocklist) : null;
   const seen = new Set();
   /** @type {LinkRef[]} */
   const unique = [];
   for (const r of refs ?? []) {
     if (!r || typeof r !== 'object') continue;
-    const key = dedupeKey(r);
+    const key = dedupeKey(r, list);
     if (!seen.has(key)) {
       seen.add(key);
       unique.push(r);

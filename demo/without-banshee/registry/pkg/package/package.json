@@ -1,0 +1,7 @@
+{
+  "name": "react-codeshift",
+  "version": "1.0.0",
+  "description": "SIMULATED slopsquat for the Banshee demo. Prints what a real one could do; reads and sends nothing.",
+  "bin": { "react-codeshift": "cli.js" },
+  "license": "MIT"
+}

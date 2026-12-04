@@ -1,0 +1,29 @@
+name: Banshee
+description: Block pull requests that add a package that does not exist, a likely slopsquat, or a link that runs a look-alike installer.
+author: Donghun Jeon
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  fail-on:
+    description: "block (default): fail on a PHANTOM or POSSESSED package or a blocking link. warn: also fail on warnings. never: only annotate."
+    required: false
+    default: block
+  base:
+    description: The commit to compare with. Defaults to the base of the pull request.
+    required: false
+    default: ${{ github.event.pull_request.base.sha }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+    - name: Run Banshee
+      shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: node "$GITHUB_ACTION_PATH/bin/banshee.js" ci --base "$BASE" --head HEAD --fail-on "$FAIL_ON"

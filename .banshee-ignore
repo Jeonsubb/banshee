@@ -1,0 +1,12 @@
+# Files that `banshee ci` does not scan in this repository.
+# They hold deliberate bad examples: demo scripts, evaluation prompts, test fixtures, census data, write-ups and the spec.
+# Globs match from the repository root; a glob also covers everything below it.
+# In CI this file is read from the base of the pull request, so a PR cannot add its own exceptions.
+demo/
+eval/
+test/
+census/
+docs/
+.kiro/
+README.md
+extension/demo/

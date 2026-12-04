@@ -1,0 +1,183 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Now handler, background, popup, manifest, content.
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+A1, A2 and A3 are done and marked `[x]`. After the last task `npm test` passed all 588 tests, and I rebuilt `extension/core/` with `node scripts/build-extension.mjs`.
+
+## Files
+
+**A1 (core blocklist)**
+- New `core/blocklist.js` with `parseUrlList`, `createBlocklist` (`hasUrl`, `matchesHost`, `hasHost`) and the helpers `normalizeUrl`, `isBlocklistFresh` and `reportedDetail`.
+- `core/links.js` now takes an optional `blocklist` in `judgeLink`, `judgeLinks` and `inspectLinks`.
+  - A listed exact URL gives POSSESSED with a `REPORTED` signal and no registry call.
+  - The host and path-prefix check only runs for domains that are not official, not in the top 50k and not shared hosts.
+  - A URL that is listed (or whose host or path is listed) is judged on its own, so it never shares a verdict with an unlisted link to the same domain.
+  - A list older than 72 h is ignored.
+- `core/messages.js` adds the `REPORTED` sentence and warning ("was reported as phishing (OpenPhish)").
+- `core/index.js` exports the new module.
+- New `test/blocklist.test.js`, including the "two links to one top domain, both orders" case.
+
+**A2 (extension)**
+- `handler.js` has `setBlocklist`. It gives a `REPORTED` verdict only to the anchor whose href matches the verdict's `ref.raw`.
+- New `known-bad.js` holds the logic, with `fetch`, storage and the clock injected so it can be tested.
+- `background.js` awaits `ensureBlocklist()` before every handler message.
+- The OpenPhish list refreshes through a 12 h `chrome.alarms` timer and on each worker start when the stored list is older than 12 h.
+- `manifest.json` gains the `alarms` permission.
+- The popup has the checkbox with the exact requested wording and a status line ("list: N URLs, updated …", "list expired", "not downloaded yet"). `popup.js` is now a module, and the status line lives in the small `known-bad-status.js`.
+- `content.js` shows the `REPORTED` reason line, and `extension/README.md` documents the option.
+- New `test/extension-known-bad.test.js`: worker restart, 72 h and 12 h ages, failed downloads, setting on and off, alarms. I also extended the sync test in `test/extension.test.js` to cover the new core files.
+
+**A3 (pre-claim feed)**
+- New `census/feed.mjs` builds `feed/invented-names.v1.json`. It has 34 entries: 30 unclaimed and 4 scope-protected. The feed has `censusDate` and no `name` or `masked` fields.
+- New `docs/preclaim.md`.
+- New `test/feed.test.js`: hash round trip, a check that the committed feed matches what the script builds, and a check that none of the 34 census names appears in the feed file.
+
+## Assumptions
+- Blocklist `fetchedAt` is in milliseconds, or an ISO string, and defaults to now.
+- A listed path matches on segment boundaries: `/kit` covers `/kit/x` but not `/kitchen`.
+- I added `|url:` to the dedupe key when a URL's host or path is matched, not only when the exact URL is listed. Otherwise a listed `/a/1` could be hidden behind an unlisted `/b` on the same domain.
+- A listed URL on a domain that would have been PHANTOM now returns POSSESSED. Both block.
+- `judgeLinkStatic` and `judgeCommandGroups` do not take a blocklist, which matches the extension-only scope.
+- Feed `prompts` holds the census prompt ids and `models` the model ids. `census/raw/` is gitignored, so the two feed tests that read it skip themselves on a fresh clone.
+- I left the manifest version at 0.3.0.
+- I did not touch the root README, since session B may be editing it.
+- I did not edit any of session B's files, and I created no temporary files.

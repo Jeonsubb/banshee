@@ -98,6 +98,7 @@
         case 'IP_HOST': out.push(cap(d) || 'Points to a raw IP address instead of a name.'); break;
         case 'SHORTENER': out.push('Shortened link: the real destination is hidden.'); break;
         case 'SHARED_HOST_BRAND': out.push(cap(d) || 'A brand name on a free hosting site.'); break;
+        case 'REPORTED': { const m = /^listed as phishing by (.+) \(fetched/.exec(d); out.push(`This page was reported as phishing (${m ? m[1] : 'OpenPhish'}).`); break; }
         case 'KNOWN_SLOPSQUAT': out.push(cap(d) || 'A known AI-invented package name.'); break;
         case 'OBSCURE': out.push('Almost nobody uses it.'); break;
         case 'PLACEHOLDER': out.push('A placeholder or security-holding package.'); break;

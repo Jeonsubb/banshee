@@ -1,5 +1,10 @@
 // Banshee extension service worker: wires chrome messaging to the pure handler.
-import { handle } from './handler.js';
+import { handle, setBlocklist } from './handler.js';
+import { createKnownBad, ALARM_NAME, SETTING } from './known-bad.js';
+
+// Optional OpenPhish list (setting `knownBad`, default off). The service worker forgets everything when it stops, so every
+// message awaits ensureBlocklist(), which reads the stored list once per worker run.
+const knownBad = createKnownBad({ sync: chrome.storage.sync, local: chrome.storage.local, setBlocklist });
 
 const counts = new Map(); // tabId -> { links, linksFlagged, packages, packagesFlagged }
 
@@ -19,8 +24,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     sendResponse({ ok: true, counts: counts.get(msg.tabId) || null });
     return false;
   }
-  handle(msg).then(sendResponse, (e) => sendResponse({ ok: false, error: String(e) }));
+  knownBad.ensureBlocklist().then(() => handle(msg)).then(sendResponse, (e) => sendResponse({ ok: false, error: String(e) }));
   return true; // async response
 });
+
+if (chrome.alarms && chrome.alarms.onAlarm) {
+  chrome.alarms.onAlarm.addListener((alarm) => { if (alarm && alarm.name === ALARM_NAME) knownBad.refresh().catch(() => {}); });
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'sync' && changes[SETTING]) knownBad.settingChanged().then(() => knownBad.syncAlarm(chrome.alarms)).catch(() => {});
+});
+// On every worker start: load the stored list; it refreshes itself when older than 12 h.
+knownBad.ensureBlocklist().then(() => knownBad.syncAlarm(chrome.alarms)).catch(() => {});
 
 chrome.tabs.onRemoved.addListener((tabId) => counts.delete(tabId));

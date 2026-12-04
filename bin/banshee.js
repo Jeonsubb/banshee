@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Banshee CLI. Exit codes: 0 ok or warning, 2 blocked, 1 usage error.
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   createRegistry,
@@ -20,6 +20,8 @@ import {
 import { loadConfig, dropAllowedUrls } from '../lib/config.js';
 import { createDiskCache, withDiskCache } from '../lib/disk-cache.js';
 import { runHook, defaultReadFile } from '../lib/hook.js';
+import { runCi, CiUsageError } from '../lib/ci.js';
+import { detectFormat, toKiroPayload, renderResult, HOOK_FORMATS } from '../lib/hook-formats.js';
 
 const HELP = `banshee: a guard against hallucinated and slopsquatted packages
 
@@ -27,12 +29,18 @@ Usage:
   banshee check <command...>   judge the packages and the links (curl | sh, git clone, pip install URL) a command would use
   banshee scan <file>          judge a manifest (package.json, requirements.txt, pyproject.toml) or any text file
   banshee text                 judge install commands and links found in text on stdin
-  banshee hook                 Kiro PreToolUse hook: reads the payload on stdin, exits 2 to block
+  banshee hook [--format F]    PreToolUse hook for Kiro, Claude Code or Cursor: reads the payload on stdin, blocks with exit 2
+                               (Cursor: a JSON answer). F is auto (default), kiro, claude or cursor
+  banshee ci --base REF        judge the packages and links a pull request adds (git diff REF...HEAD); GitHub annotations + step summary
   banshee watch                local server for the Banshee Watch web app
   banshee mcp                  stdio MCP server (tools: inspect_packages, scan_text, inspect_links)
 
 Options:
   --json         print verdicts as JSON (check, text: { "packages": [...], "links": [...] })
+  --base REF     ci: the commit the change is compared with (required)
+  --head REF     ci: the changed commit (default HEAD)
+  --fail-on W    ci: block (default, exit 2 on a PHANTOM or POSSESSED finding), warn (also on warnings) or never
+  --format F     hook: auto (default), kiro, claude or cursor
   --port N       watch: port (default 4666)
   --host H       watch: host (default 127.0.0.1)
   --help, -h     show this help
@@ -173,26 +181,37 @@ async function postEvent(event, url) {
   }
 }
 
-/** @returns {Promise<number>} */
-async function hookCommand() {
+/**
+ * @param {'auto'|import('../lib/hook-formats.js').HookFormat} requested `--format`; `auto` detects it from the payload
+ * @returns {Promise<number>}
+ */
+async function hookCommand(requested) {
   const raw = await readStdin({ idleMs: HOOK_STDIN_WAIT_MS, maxMs: HOOK_STDIN_MAX_MS });
   if (!raw.trim()) return 0;
-  /** @param {string} text */
-  const warn = async (text) => {
-    await write(process.stdout, text + '\n');
-    await write(process.stderr, text + '\n');
+  /** @type {import('../lib/hook-formats.js').HookFormat} */
+  let format = requested === 'auto' ? 'kiro' : requested;
+  /**
+   * Render a result for the agent and write it.
+   * @param {{ exitCode: number, stdout: string, stderr: string }} result
+   */
+  const emit = async (result) => {
+    const out = renderResult(result, format);
+    await write(process.stdout, out.stdout ? out.stdout + '\n' : '');
+    await write(process.stderr, out.stderr ? out.stderr + '\n' : '');
+    return out.exitCode;
   };
+  /** @param {string} text */
+  const warn = (text) => emit({ exitCode: 0, stdout: text, stderr: text });
   let payload;
   try {
     payload = JSON.parse(raw);
   } catch {
     payload = null;
   }
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    await warn('banshee warning: unreadable hook payload');
-    return 0;
-  }
-  const cwd = typeof payload.cwd === 'string' && payload.cwd ? payload.cwd : process.cwd();
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return warn('banshee warning: unreadable hook payload');
+  if (requested === 'auto') format = detectFormat(payload);
+  const kiroPayload = toKiroPayload(payload, format);
+  const cwd = typeof kiroPayload.cwd === 'string' && kiroPayload.cwd ? kiroPayload.cwd : process.cwd();
   let config;
   try {
     config = loadConfig(cwd);
@@ -203,55 +222,58 @@ async function hookCommand() {
   try {
     const made = makeRegistry();
     flush = made.flush;
-    const result = await runHook(payload, { registry: made.registry, config, readFile: defaultReadFile, now: Date.now() });
+    const result = await runHook(kiroPayload, { registry: made.registry, config, readFile: defaultReadFile, now: Date.now() });
     flush();
-    await write(process.stdout, result.stdout ? result.stdout + '\n' : '');
-    await write(process.stderr, result.stderr ? result.stderr + '\n' : '');
+    const code = await emit(result);
     if (result.event) await postEvent(result.event, config.watchUrl);
-    return result.exitCode;
+    return code;
   } catch (err) {
     flush();
     const reason = String(/** @type {any} */ (err)?.message ?? err).split('\n')[0].slice(0, 200);
     if (config.failClosed) {
-      await write(process.stderr, `BANSHEE BLOCKED THIS TOOL CALL. Banshee failed (${reason}) and is set to fail closed. Ask the user.\n`);
-      return 2;
+      const text = `BANSHEE BLOCKED THIS TOOL CALL. Banshee failed (${reason}) and is set to fail closed. Ask the user.`;
+      return emit({ exitCode: 2, stdout: '', stderr: text });
     }
-    await warn(`banshee warning: Banshee failed (${reason}); the tool call was allowed unchecked.`);
-    return 0;
+    return warn(`banshee warning: Banshee failed (${reason}); the tool call was allowed unchecked.`);
   }
 }
 
+/** Options that take a value, by command. Other commands keep them as plain words (`banshee check npx serve --port 3000`). */
+const VALUE_OPTIONS = {
+  watch: ['--port', '--host'],
+  hook: ['--format'],
+  ci: ['--base', '--head', '--fail-on'],
+};
+
 /**
- * Parse `--json`, `--port`, `--host`. `--json` is recognised anywhere; `--port` and `--host` only for `watch`,
- * so that `banshee check npx serve --port 3000` keeps its command intact.
+ * Parse `--json` (anywhere) and the value options of the command (`VALUE_OPTIONS`).
  * @param {string} command
  * @param {string[]} args
+ * @returns {{ json: boolean, opts: Record<string, string>, rest: string[] } | { error: string }}
  */
 function parseArgs(command, args) {
   let json = false;
-  /** @type {string|undefined} */
-  let port;
-  /** @type {string|undefined} */
-  let host;
+  /** @type {Record<string, string>} */
+  const opts = {};
   /** @type {string[]} */
   const rest = [];
+  const names = /** @type {Record<string, string[]>} */ (VALUE_OPTIONS)[command] ?? [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--') {
       rest.push(...args.slice(i + 1));
       break;
     }
+    const eq = a.indexOf('=');
+    const key = eq > 0 ? a.slice(0, eq) : a;
     if (a === '--json') json = true;
-    else if (command === 'watch' && (a === '--port' || a === '--host')) {
-      const value = args[++i];
+    else if (names.includes(key)) {
+      const value = eq > 0 ? a.slice(eq + 1) : args[++i];
       if (value === undefined) return { error: `${a} needs a value` };
-      if (a === '--port') port = value;
-      else host = value;
-    } else if (command === 'watch' && a.startsWith('--port=')) port = a.slice(7);
-    else if (command === 'watch' && a.startsWith('--host=')) host = a.slice(7);
-    else rest.push(a);
+      opts[key.slice(2)] = value;
+    } else rest.push(a);
   }
-  return { json, port, host, rest };
+  return { json, opts, rest };
 }
 
 /** @param {string[]} argv */
@@ -265,18 +287,47 @@ async function main(argv) {
     await write(process.stdout, HELP);
     return 0;
   }
-  if (!['check', 'scan', 'text', 'hook', 'watch', 'mcp'].includes(command)) {
+  if (!['check', 'scan', 'text', 'hook', 'ci', 'watch', 'mcp'].includes(command)) {
     await write(process.stderr, `banshee: unknown command "${command}"\n\n${HELP}`);
     return 1;
   }
 
   const parsed = parseArgs(command, args);
   if ('error' in parsed) return usageError(/** @type {string} */ (parsed.error));
-  const { json, port, host, rest } = parsed;
+  const { json, opts, rest } = parsed;
+  const { port, host } = opts;
 
   switch (command) {
-    case 'hook':
-      return hookCommand();
+    case 'hook': {
+      const format = opts.format ?? 'auto';
+      if (format !== 'auto' && !HOOK_FORMATS.includes(format)) return usageError(`invalid --format "${format}" (use auto, kiro, claude or cursor)`);
+      return hookCommand(/** @type {any} */ (format));
+    }
+    case 'ci': {
+      if (rest.length) return usageError(`ci takes no arguments, got "${rest[0]}"`);
+      if (!opts.base) return usageError('ci needs --base <ref>, for example: banshee ci --base origin/main');
+      const made = makeRegistry();
+      try {
+        const r = await runCi({ base: opts.base, head: opts.head ?? 'HEAD', failOn: /** @type {any} */ (opts['fail-on'] ?? 'block'), registry: /** @type {any} */ (made.registry) });
+        await write(process.stdout, [...r.annotations, r.summaryLine].join('\n') + '\n');
+        const summaryFile = process.env.GITHUB_STEP_SUMMARY;
+        if (summaryFile) {
+          try {
+            appendFileSync(summaryFile, r.summary + '\n');
+          } catch {
+            await write(process.stderr, 'banshee warning: could not write the step summary\n');
+          }
+        } else {
+          await write(process.stdout, '\n' + r.summary + '\n');
+        }
+        return r.exitCode;
+      } catch (err) {
+        if (err instanceof CiUsageError) return usageError(err.message);
+        throw err;
+      } finally {
+        made.flush();
+      }
+    }
     case 'mcp': {
       const { startMcp } = await import('../mcp/server.js');
       await startMcp();

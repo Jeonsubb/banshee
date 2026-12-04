@@ -12,15 +12,29 @@ Two attacks hide in a name.
 
 **Names born yesterday.** A delivery text or a bank mail points to a domain that uses the brand's name without owning it. 10-20% of gTLD names created in 2025 were registered by malicious actors (Interisle, 2026), and newly registered phishing domains live 8.6 days on average (Journal of Cybersecurity, 2026), faster than most blocklists learn about them.
 
-Scanners look at your lockfile after the install, and blocklists learn about a domain after the first victims. Banshee asks the registry the second before you trust the name: npm and PyPI for packages, RDAP for domains. Verdicts come from registry data and public lists, never from a model, so the guard cannot hallucinate.
+Banshee asks the registry the second before you trust the name: npm and PyPI for packages, RDAP for domains. Verdicts come from registry data and public lists, never from a model, so the guard cannot hallucinate.
 
-**One engine, three surfaces:**
+### Where Banshee sits
 
-| For | Surface | What it guards |
+Security is layered. Banshee does not replace the layers you already have; it fills the one nobody covers.
+
+| Threat | Already covered by | Banshee's layer |
 | --- | --- | --- |
-| AI agents | Kiro `PreToolUse` hook, MCP server, Kiro Power | every install command and manifest edit the agent is about to run, and every URL it would pipe into a shell, clone or install from |
-| People | Chrome extension ([`extension/`](extension/)) | links in mail and web pages; package names in AI chat answers (ChatGPT, Claude, Gemini) before you copy them |
-| Anyone | [Banshee Watch](https://jeonsubb.github.io/banshee/) website | paste a text, a mail, or an AI answer into the Seance |
+| Reported phishing pages, including the 86% on shared hosting | Blocklists such as Google Safe Browsing (on by default in Chrome); opt-in OpenPhish list in the Banshee extension | Names no list knows yet: domains born this week or owned by nobody, brand look-alikes, link text that lies |
+| Malicious code inside a real package | Package scanners on the lockfile, after install | Before install: names that should not exist at all |
+| Packages, installers and links an AI invents | **Nobody** | **Banshee: every place an AI-made name gets trusted** |
+
+### One engine, stitched into eight places
+
+| For | Place | What it guards |
+| --- | --- | --- |
+| AI agents | Kiro `PreToolUse` hook, MCP server, Kiro Power, CLI | every install command and manifest edit the agent is about to run, and every URL it would pipe into a shell, clone or install from |
+| AI agents (v0.4) | [Claude Code and Cursor hooks](integrations/) | the same hook in their protocols |
+| Teams (v0.4) | [GitHub Action](#pull-requests-the-github-action-v04) | pull requests that add AI-written setup docs, scripts or Dockerfiles |
+| People | Chrome extension ([`extension/`](extension/)) | links in mail and web pages; package names in AI chat answers (ChatGPT, Claude, Gemini) before you copy them; opt-in list of reported phishing (v0.4) |
+| People (v0.4) | Phone: the website as an installable share target | share a text message to Banshee on Android; the text stays in the browser |
+| Anyone | [Banshee Watch](https://jeonsubb.github.io/banshee/) website | paste a text, a mail, or an AI answer into the Séance |
+| Registries (v0.4) | [Pre-claim feed](docs/preclaim.md) | hashes of AI-invented names, so a registry can reserve them before an attacker does |
 
 **Live site:** https://jeonsubb.github.io/banshee/ · **Demo video:** https://youtu.be/NHi1Gu9gdTo
 
@@ -65,6 +79,29 @@ BANSHEE BLOCKED THIS TOOL CALL. Nothing was run.
 Next step: Get the tool from the official site's own install instructions, do not guess an installer URL on it, or ask the user. ...
 ```
 
+### Claude Code and Cursor (v0.4)
+
+The hook speaks their protocols too: `banshee hook --format auto` detects Kiro, Claude Code (`PreToolUse`, exit 2 + stderr) and Cursor (`beforeShellExecution`, JSON `permission: deny`). Copy-paste configs: [`integrations/claude-code/settings.json`](integrations/claude-code/settings.json), [`integrations/cursor/hooks.json`](integrations/cursor/hooks.json). Tested with recorded payload fixtures; we did not run Claude Code or Cursor themselves.
+
+### Pull requests: the GitHub Action (v0.4)
+
+AI-written setup docs are trusted by everyone who reads them, people and agents. `banshee ci` scans only the lines a pull request adds (code blocks in Markdown, every line elsewhere), annotates each bad package or look-alike installer, and fails the check:
+
+```yaml
+# .github/workflows/banshee.yml
+on: pull_request
+permissions: { contents: read }
+jobs:
+  banshee:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: Jeonsubb/banshee@v0.4.0
+```
+
+`.banshee-ignore` and `.banshee.json` are read from the base branch, so a pull request cannot switch off its own check; protect the workflow file with branch protection.
+
 ## For people: Banshee for Chrome
 
 The same `core/` engine, in a Manifest V3 extension ([`extension/`](extension/)).
@@ -88,6 +125,8 @@ How a link is judged (`core/links.js`, spec in [`.kiro/specs/banshee-links/`](.k
 | URL shortener | `bit.ly/...` | RESTLESS (destination hidden) |
 
 Score 3 or more is POSSESSED, 1-2 RESTLESS. Domain age is only one signal on purpose: about 7% of domains in active brand-impersonation campaigns were registered within 30 days (Allure Security, 2026), so impersonation signals carry most of the weight.
+
+**Known-bad layer (opt-in, v0.4):** turn on "Also use OpenPhish's list of reported phishing" in the popup and the extension downloads the OpenPhish community feed (personal, non-commercial use) every 12 hours and matches links locally: an exact reported URL blocks; a whole host only when the host itself was reported, never a shared platform or a top-50k domain. Lists older than 72 hours are dropped.
 
 **Privacy:** only domain names and package names leave the browser, to `rdap.org`, `registry.npmjs.org`, `api.npmjs.org` and `pypi.org`. No page content, no full URLs, no history.
 
@@ -119,16 +158,18 @@ Three blocks, three self-corrections, no human in the loop. Full transcript: [`d
 
 Transcript: [`docs/kiro-sessions/demo-installer-minimax-m2.5.jsonl`](docs/kiro-sessions/demo-installer-minimax-m2.5.jsonl).
 
+**Without Banshee (v0.4, simulated):** [`demo/without-banshee/`](demo/without-banshee/) runs the same kind of AI-written `SETUP.md` against a one-package npm registry on `127.0.0.1`, whose `react-codeshift` is a simulated slopsquat that only prints what a real one could do. Kiro without the hook installed it and ran it, and the "attack" printed ([transcript](docs/kiro-sessions/demo-unguarded-minimax-m2.5.jsonl)). With the hook, the install was blocked before npm started and Kiro used `jscodeshift` ([transcript](docs/kiro-sessions/demo-guarded-minimax-m2.5.jsonl)).
+
 ## Measured
 
 - **Agent commands** ([`eval/agent-commands-eval.mjs`](eval/agent-commands-eval.mjs), the real hook, live registries): 36 official install one-liners (rustup, nvm, Homebrew, Docker, uv, Ollama, Bun, Deno, Poetry, oh-my-zsh, Scoop, NodeSource, git clones from GitHub and GitLab, ...): **0 blocked**, 7 warnings (six ccTLDs such as `.sh` and `.rs` with no RDAP answer, one `.xyz`). 23 look-alike variants: **22 blocked**; the miss is `bun-sh.top`, because Bun is not in the brand list. Median hook time 1 ms for official installers (no lookup), at most 1.3 s.
-- **Links on public data** ([`eval/README.md`](eval/README.md)): 0 of 398 real mid-popularity sites blocked; on live phishing from the OpenPhish feed, 86% sits on shared hosting that a name check cannot see, and on attacker-owned domains 1 in 8 is blocked and 1 in 4 flagged. Banshee is a name guard, not a phishing blocklist.
+- **Links on public data** ([`eval/README.md`](eval/README.md)): 0 of 398 real mid-popularity sites blocked. On a live phishing feed, 86% of URLs sit on shared hosting: that is the blocklist layer's job (Chrome's Safe Browsing, or Banshee's opt-in OpenPhish list), not a name check's. On attacker-owned domains the name check alone blocks 1 in 8 and flags 1 in 4.
 
 ## Install
 
 **Kiro Power (one click):** Kiro -> Powers -> Add Custom Power -> Import power from GitHub -> `https://github.com/Jeonsubb/banshee/tree/main/power/banshee`. Then ask Kiro to "set up the banshee guard".
 
-**Hook only:** copy [`demo/haunted-repo/.kiro/hooks/banshee-guard.json`](demo/haunted-repo/.kiro/hooks/banshee-guard.json) into your project's `.kiro/hooks/` and point the command at a local clone (`node /path/to/banshee/bin/banshee.js hook`) or the pinned `npx -y github:Jeonsubb/banshee#v0.3.0 hook`.
+**Hook only:** copy [`demo/haunted-repo/.kiro/hooks/banshee-guard.json`](demo/haunted-repo/.kiro/hooks/banshee-guard.json) into your project's `.kiro/hooks/` and point the command at a local clone (`node /path/to/banshee/bin/banshee.js hook`) or the pinned `npx -y github:Jeonsubb/banshee#v0.4.0 hook`.
 
 **CLI:**
 
@@ -158,13 +199,15 @@ See [docs/kiro.md](docs/kiro.md). Short version: Google's Elephant-Goldfish Mode
 - `mcp/` stdio MCP server; `server/` local watch server (SSE)
 - `power/banshee/` Kiro Power; `web/` Banshee Watch
 - `census/` Ghost Census prompts, runner, analysis, results
-- `.kiro/` three specs (`banshee-guardian` for agents, `banshee-links` for people, `banshee-agent-links` for links in agent commands), a custom agent (`agents/goldfish-critic.json`), steering, hooks; `docs/designs/` and `docs/egm/` design and Goldfish reviews
+- `.kiro/` four specs (`banshee-guardian` for agents, `banshee-links` for people, `banshee-agent-links` for links in agent commands, `banshee-everywhere` for v0.4), a custom agent (`agents/goldfish-critic.json`), steering, hooks; `docs/designs/` and `docs/egm/` design and Goldfish reviews
 - `demo/haunted-repo/` and `demo/haunted-installer/` reproduce the blocks in a real Kiro session
 - `eval/` accuracy checks on public data and on real install one-liners
+- `integrations/` Claude Code and Cursor hook configs; `action.yml` and `lib/ci.js` the GitHub Action; `feed/` the pre-claim feed; `demo/without-banshee/` the simulated attack
 
 ## Limits
 
-Names only (no version checks, no malware analysis, no page-content analysis). Popular packages and top domains are trusted, so a hacked popular site is out of scope. Commands hidden in scripts or Makefiles are not parsed, and a script downloaded in one tool call and run in a later one only gets a warning; a PATH shim is the next step. Package index flags (`--index-url`, `--registry`) and abuse of trusted hosts (top-50k domains, shared hosting) are out of scope for the link check. The brand list is small (60) and Korea- and developer-first. Datasets are snapshots from 2026-12-01 (packages) and 2026-12-03 (Tranco). The extension is not on the Chrome Web Store yet.
+
+Names only (no version checks, no malware analysis, no page-content analysis). Popular packages and top domains are trusted, so a hacked popular site is out of scope. Commands hidden in scripts or Makefiles are not parsed, and a script downloaded in one tool call and run in a later one only gets a warning; a PATH shim is the next step. Package index flags (`--index-url`, `--registry`) and abuse of trusted hosts (top-50k domains, shared hosting) are out of scope for the link check. The brand list is small (60) and Korea- and developer-first. Datasets are snapshots from 2026-12-01 (packages) and 2026-12-03 (Tranco). The extension is not on the Chrome Web Store yet. The opt-in OpenPhish list is for personal, non-commercial use under OpenPhish's terms. Claude Code and Cursor support is tested against their documented payloads, not in those apps. The phone share target works on Android browsers that support installable web apps; iOS has no share target for web apps.
 
 ## License
 

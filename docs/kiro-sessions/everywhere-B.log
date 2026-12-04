@@ -1,0 +1,192 @@
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] Run Command
+[tool] status: InProgress
+[sandbox] Sandbox is off; network policy is not enforced by the local sandbox.
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+Three failures are in session A's in-progress files. I'll fix my own test.
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Write File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Completed
+[tool] Replace in File
+[tool] status: Pending
+[tool] status: Completed
+[tool] Run Command
+[tool] status: InProgress
+[tool] status: InProgress
+[tool] status: Failed: Run Command
+B1 and B2 are done and marked `[x]` in `tasks.md`. `npm test` ends at 623 passing, 0 failing, and that run includes session A's current files. Earlier, while session A's work was unfinished, 3 tests in its files failed (blocklist and extension-core sync). Those cleared on later runs and I touched none of them.
+
+**Files I changed or added**
+- **B1:** `lib/hook-formats.js` (new) and `integrations/` (new): `claude-code/settings.json`, `cursor/hooks.json`, and `README.md`.
+  - `lib/hook.js` now treats `Write/Edit/MultiEdit/NotebookEdit` as writes for the config guard.
+  - `bin/banshee.js` has `hook --format auto|kiro|claude|cursor`.
+  - `test/hook-formats.test.js` and four fixtures `test/fixtures/{claude-code-*,cursor-*}.json` cover it.
+- **B2:** `lib/ci.js`, `bin/banshee.js` (`ci` command), `action.yml`, `.github/workflows/banshee.yml`, and `.banshee-ignore` with the design's list. `test/ci.test.js` has 35 tests, including one against a real git repo.
+- `integrations/README.md` also documents the Action and its trust rules.
+- A dry run of `banshee ci` on this repo found nothing.
+
+**Assumptions**
+- **Version pin:** The configs pin `#v0.4.0` as the design says, but that tag doesn't exist yet and `package.json` still says 0.3.0. Version bump and tag are left to the release.
+- **Cursor on failure:** Cursor output is always JSON with exit 0, including when Banshee fails under `failClosed` and when the payload is unreadable.
+- **Package cap:** Besides the 30 domain lookups and 20 s deadline, I capped packages at 150 per run. The not-checked count in the summary covers all three limits.
+- **`--fail-on`:** It takes `block`, `warn` or `never`. `warn` also exits 2 on warnings.
+- **Ignore globs:** Globs are anchored at the repo root and also match everything below the path. `README.md` therefore matches only the root README.
+- **Git calls:** I added `--src-prefix/--dst-prefix`, `--no-ext-diff` and `--no-textconv` to the diff command, so a user's git config can't change its output.
+- **Per-line scanning:** Each added line (with `\` continuations joined) is scanned separately, in addition to the whole hunk as one text. Otherwise an apostrophe on one line hides an install command on the next. I confirmed that evasion in the core parser.
+- **Quoted file names:** A file name containing a quote would otherwise be parsed wrongly. The diff reader therefore uses the hunk header line counts and decodes git's quoted file names.
+- **Repo README:** `README.md` is not in either session's file list, so I left it alone. The "protect the workflow file with branch protection" text is in `integrations/README.md` instead.
+- **Self-repo Action:** `uses: ./` runs the PR's own code, so the check is advisory for changes to Banshee itself. I noted that in the integrations README.
