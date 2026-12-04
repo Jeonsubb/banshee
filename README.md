@@ -22,7 +22,7 @@ Scanners look at your lockfile after the install, and blocklists learn about a d
 | People | Chrome extension ([`extension/`](extension/)) | links in mail and web pages; package names in AI chat answers (ChatGPT, Claude, Gemini) before you copy them |
 | Anyone | [Banshee Watch](https://jeonsubb.github.io/banshee/) website | paste a text, a mail, or an AI answer into the Seance |
 
-**Live site:** https://jeonsubb.github.io/banshee/ · **Demo video:** https://youtu.be/0wKj1AQKZPw
+**Live site:** https://jeonsubb.github.io/banshee/ · **Demo video:** https://youtu.be/RPRd-ZhecI8
 
 ## For agents: the Kiro hook
 
@@ -74,7 +74,7 @@ Score 3 or more is POSSESSED, 1-2 RESTLESS. Domain age is only one signal on pur
 
 **Install (developer mode):** clone the repo, open `chrome://extensions`, turn on Developer mode, **Load unpacked**, select `extension/`.
 
-**What we tested and how:** the demo video shows the extension's content script on live Gmail and Gemini pages. It was injected with [`extension/demo-inject.js`](extension/demo-inject.js) (the same `content.js` and `handler.js`, without the extension wrapper) because our recording browser cannot load unpacked extensions. The CJ delivery mail is a demo we sent to ourselves; `cjlogistics-delivery.top` and `kbstar-secure-login.top` were unregistered (RDAP 404) when we checked on 2026-12-04. `test/extension.test.js` checks the handler and that `extension/core/` matches `core/`.
+**What we tested and how:** the demo video was recorded with the unpacked extension (Banshee 0.2.0) installed in a Chromium-based browser, on live Gmail and Gemini pages and on [our test page](https://jeonsubb.github.io/banshee/extension/demo/sample.html). Checked by hand: links marked on load, the click on a look-alike link stopped, the code-block banner on a live Gemini answer, the copy interception on a real mouse click on Gemini's copy button, and **Copy the fixed command** (pasting gave `huggingface_hub` and `arangojs`). The CJ delivery mail is a demo we sent to ourselves; `cjlogistics-delivery.top` and `kbstar-secure-login.top` were unregistered (RDAP 404) when we checked on 2026-12-04. For fast iteration during development we ran `content.js` through [`extension/demo-inject.js`](extension/demo-inject.js). `test/extension.test.js` checks the handler and that `extension/core/` matches `core/`.
 
 ## Proof: a real Kiro session
 
